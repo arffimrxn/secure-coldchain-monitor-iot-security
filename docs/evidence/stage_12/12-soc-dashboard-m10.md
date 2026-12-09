@@ -1,6 +1,6 @@
 # Stage 12 — 2-Layer Security Monitoring Dashboard (`M10`)
 
-**Goal:** Upgrade the Node-RED **Security Ops (SOC)** dashboard to monitor **≥ 2 architectural layers** with **≥ 3 alert rules**, including **≥ 1 statistical rule**, each firing in **< 60 s**. The Smart Fridge Monitor tab was also redesigned so clinic staff can see sensor health, live timers and 24 h history at a glance.
+**Goal:** Upgrade the Node-RED **Security Ops (SOC)** dashboard to monitor **≥ 2 architectural layers** with **≥ 3 alert rules**, including **≥ 1 statistical rule**, each firing in **< 60 s**. The dashboard redesign these rules run on (watchdog, timers, saved log, CSV export, ACK) is in Stage 8b: [`../stage_8/08b-dashboard-redesign.md`](../stage_8/08b-dashboard-redesign.md).
 
 > **Scope of this write-up:** `M10` (Person 2 — Node-RED). The Layer 2 log source `logshipper.py` (`90_`) and the CRL revocation drill `M11` (`92_`) belong to Person 1 and are documented separately. Until `logshipper.py` runs, Rule R2 was exercised by publishing the same JSON format to `secmon/gateway/alerts` by hand.
 
@@ -38,16 +38,13 @@ secmon/# ──► R2 Gateway alerts (+ burst) ───────────
 
 ---
 
-## 2. Dashboard changes (Stages 8 → 12)
+## 2. Change
 
 | Commit | Change |
 | :--- | :--- |
-| `febfa56` | Alert thresholds in one **Alert Config** node mirroring firmware `BENCH_TIMING`; freeze alert < 2 °C; temperature alerts no longer hidden behind "door open"; live door-open and power-cut timers; **watchdog**; retained/malformed telemetry handled |
-| `682ee8a` | Event log persisted (`file` store) with full dates; severity filter; **CSV export** of events and of a 24 h fridge temperature log |
-| `12cb802`, `ac1f8f9`, `499b363` | Visual redesign: **System Overview** diagram (fridge door, mains power, Pi gateway, links coloured by health), temperature card with safe band, 24 h fridge and power-cut KPIs, SOC 24 h summary |
 | `f1f537c` | **R1 tags, R2 `secmon/#` rule with burst, R3 message-flood + z-score rules**, rule chips, rule column in CSV, per-rule summary |
 
-> Requires `contextStorage` with a `file` (`localfilesystem`) store in `~/.node-red/settings.js` on the Pi — see [`gateway/README.md`](../../../gateway/README.md).
+Earlier dashboard commits (`febfa56` … `499b363`, `effad30`) are listed in [Stage 8b](../stage_8/08b-dashboard-redesign.md#1-changes).
 
 ---
 
@@ -55,7 +52,7 @@ secmon/# ──► R2 Gateway alerts (+ burst) ───────────
 
 ### 3.1 Live tests on the Raspberry Pi (27 Nov 2026)
 
-Commands run on the Pi (`91d_rule_trigger_commands.png`):
+Commands run on the Pi (`91a_rule_trigger_commands.png`):
 
 ```bash
 # R2 — three gateway alerts within 60 s
@@ -84,10 +81,7 @@ Events recorded by the dashboard (read back from the Event Log):
 | L2 | 8 telemetry messages in ~2 s | Positive (R3a, statistical) | One CRITICAL message-flood alert within 60 s | ✅ 18:11:23, ≈ 2 s after the first message |
 | L3 | Sensor silent after L2 | Positive (R1 watchdog, `SR-14`) | STALE at 15 s, OFFLINE at 30 s | ✅ 18:11:38 / 18:11:53 |
 | L4 | Both ESP32s powered off | Positive (R1 watchdog) | Both nodes flagged OFFLINE, banners red, overview links broken | ✅ 17:41:55, both `OFFLINE` |
-| L5 | Broker holds retained telemetry from 26 Nov (`91b_`) | Negative / before-after (R1) | Replayed message ignored, not shown as live; WARN logged | ✅ `Ignored RETAINED telemetry (seq=28)` and `(seq=3)` at 17:09:51 |
-| L6 | Export CSV with filter = WARN (no WARN events) | Negative | Header-only file | ✅ `time_local,severity,source,event` only |
-| L7 | Export CSV, all severities | Positive | Dated rows | ✅ e.g. `2026-11-27 17:41:55,CRITICAL,watchdog,Node 2 OFFLINE…` (exported before the `rule` column was added) |
-| L8 | Fridge temperature Export CSV after the test | Positive | 1 sample/min with date, temp, door, alarm, seq | ✅ `2026-11-27 18:11:21,5,CLOSED,NONE,9001` (`91f_`) |
+| L5 | Broker holds retained telemetry from 26 Nov ([`../stage_8/54_`](../stage_8/54_retained_stale_telemetry.png)) | Negative / before-after (R1) | Replayed message ignored, not shown as live; WARN logged | ✅ `Ignored RETAINED telemetry (seq=28)` and `(seq=3)` at 17:09:51 |
 
 ### 3.2 Logic tests (Node.js harness, real function code from `dashboard.json`)
 
@@ -114,10 +108,9 @@ The function nodes were run with a simulated clock and messages; all assertions 
 
 | Before (Stage 8) | After (Stage 12) |
 | :--- | :--- |
-| Dashboard showed **yesterday's reading as live** (`21.81 °C`, "DOOR OPEN (0 s)", seq #3) after both sensors had stopped — no staleness detection (`91a_`) | Watchdog marks nodes STALE (15 s) / OFFLINE (30 s); reading blanks to `--.-` with "last X °C at hh:mm" |
-| Stage 8 test 4 logged `Replay or duplicate seq detected (176 <= 176)`; on this Pi the same appeared as `(28 <= 28)` — caused by a **retained** message the broker replayed on every reconnect (`91b_`) | Retained telemetry is detected, ignored and logged as `R1` WARN; the stale retained messages were cleared (`91c_`) |
-| Single Layer 1 source; checks not labelled; 12 events in memory, time only, lost on restart | 2 layers, 3 labelled rules (R1/R2/R3) incl. statistical; 90-day persistent log with dates, filter and CSV export |
-| Door timer frozen between messages; temperature warning hidden while door open; no freeze alert | Live door/power-cut timers; temperature alerts take priority; freeze-risk alert < 2 °C |
+| Single Layer 1 source; checks not labelled | 2 layers, 3 labelled rules (R1/R2/R3) incl. statistical, each with a 24 h count in the SOC summary |
+
+Dashboard before/after screenshots (stale data, retained messages, redesign) are in [Stage 8b](../stage_8/08b-dashboard-redesign.md#3-before-vs-after).
 
 ---
 
@@ -125,25 +118,12 @@ The function nodes were run with a simulated clock and messages; all assertions 
 
 | File | Shows | Status |
 | :--- | :--- | :--- |
-| `91a_dashboard_before.png` | Stage 8 dashboard showing stale data as live (before) | ✅ Added |
-| `91b_retained_stale_telemetry.png` | `mosquitto_sub --retained-only` showing 26 Nov telemetry still retained on the broker | ✅ Added |
-| `91c_retained_cleared.png` | Retained messages cleared (`-r -n`), no live traffic while sensors were off | ✅ Added |
-| `91d_rule_trigger_commands.png` | R2 and R3 trigger commands run on the Pi | ✅ Added |
+| `91a_rule_trigger_commands.png` | R2 and R3 trigger commands run on the Pi | ✅ Added |
 | **`91_soc_2layers_3alerts.png`** | **SOC tab after the live test: R1/R2/R3 chips in the feed; rule summary R1 = 3, R2 = 4, R3 = 1; 8 critical / 1 warning / 1 info in 24 h** (`M10` main evidence) | ✅ Added |
-| `91e_dashboard_coldchain_after.png` | Redesigned Smart Fridge Monitor after the test: System Overview, temperature card ("last 5.0 °C at 6:11:23 PM"), trend chart, 24 h KPIs (min/max/avg 5.0°, 0 min out of range) | ✅ Added (sensors offline) |
-| `91f_fridge_temperature_export.csv` | Fridge **Export CSV**: one sample from the R3 test message (`2026-11-27 18:11:21, 5, CLOSED, NONE, 9001`) — test data, not a real fridge reading | ✅ Added |
 
-![Before: Stage 8 dashboard showing stale data](91a_dashboard_before.png)
-
-![Retained telemetry on the broker](91b_retained_stale_telemetry.png)
-
-![Retained messages cleared](91c_retained_cleared.png)
-
-![R2 and R3 trigger commands](91d_rule_trigger_commands.png)
+![R2 and R3 trigger commands](91a_rule_trigger_commands.png)
 
 ![SOC: 2 layers, 3 rules](91_soc_2layers_3alerts.png)
-
-![Smart Fridge Monitor after redesign](91e_dashboard_coldchain_after.png)
 
 ---
 

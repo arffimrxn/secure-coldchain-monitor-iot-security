@@ -71,9 +71,9 @@ cp firmware/node1_fridge/secrets.h.example firmware/node1_fridge/secrets.h
 - [x] Stage 4 — Buzzer alarms, Node 1 complete (`docs/evidence/stage_4/04-buzzer-alarms.md`)
 - [x] Stage 5 — Node 2: 5 V power-loss detection (`docs/evidence/stage_5/05-node2-power.md`)
 - [x] Stage 6 — Wi-Fi + MQTT baseline (insecure, measured) (`docs/evidence/stage_6/06-mqtt-baseline.md`)
-- [x] Stages 7–8 — Gateway + Mobius oneM2M, dashboards and command path (`docs/05-gateway-mobius.md`)
+- [x] Stages 7–8 — Gateway + Mobius oneM2M, dashboards and command path (`docs/05-gateway-mobius.md`, `docs/evidence/stage_7/`, `docs/evidence/stage_8/` incl. `08b-dashboard-redesign.md`)
 - [ ] Stages 9–11 — Security hardening (mTLS, ACL, signed updates, firewall, ACP, retention)
-- [ ] Stage 12 — Monitoring + incident response; threat model
+- [ ] Stage 12 — Monitoring + incident response; threat model (M10 SOC rules done: `docs/evidence/stage_12/12-soc-dashboard-m10.md`)
 
 ## Standards referenced
 
