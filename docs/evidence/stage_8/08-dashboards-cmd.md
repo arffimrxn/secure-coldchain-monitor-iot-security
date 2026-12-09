@@ -46,4 +46,6 @@
 
 - [x] Stage 8: `campus/sensor01/cmd` remotely drives Node 1's `breach` alarm with priority override, and the dual-view Node-RED dashboard (Smart Fridge Monitor + Security Ops SOC) is live and verified.
 
+**Upgrade:** the dashboard was later redesigned (watchdog, live timers, saved log, CSV export, ACK) — see [`08b-dashboard-redesign.md`](08b-dashboard-redesign.md).
+
 **Next:** Stage 9 — Mutual TLS on port `8883`, per-device topic ACLs, and signed updates with anti-rollback (`M1–M4`).
