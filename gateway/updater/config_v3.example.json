@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "device": "sensor01",
+  "temp_high_c": 8.0,
+  "temp_low_c": 2.0,
+  "temp_high_hold_s": 600,
+  "door_open_max_s": 300,
+  "publish_interval_s": 5
+}

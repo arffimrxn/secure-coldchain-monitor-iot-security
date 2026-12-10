@@ -1,32 +1,49 @@
 # Stage 9 — PKI, Mutual TLS (`8883`), Topic ACLs & Signed Updates (`M1–M4`)
 
-> **Status: 🟡 IN PROGRESS — checklist.** This file is the Person 2 checklist for Stage 9 and becomes the
-> evidence write-up as each box is ticked. Results below are **expected** values until a test is run;
+> **Status: 🟡 IN PROGRESS — checklist.** Stage 9 is done by one person (no Person 1 / Person 2 split).
+> Laptop prep is done: PKI (9.1), signing key (9.4), `updater.py` + tests (9.7, `M4` ✅), firmware TLS code (9.5 code),
+> `logshipper.py` (Stage 12 Layer 2). The rest needs the Pi over Tailscale and the ESP32s on USB.
+> This file becomes the evidence write-up as each box is ticked. Results below are **expected** values until a test is run;
 > replace them with what you actually observed and add the screenshot.
 
 **Goal:** Remove plaintext MQTT (`1883`) and anonymous publishing: unique X.509 identity per device (`M1`),
 mutual TLS on `8883` (`M2`), per-device topic ACLs (`M3`), and ECDSA-signed config updates with
 anti-rollback (`M4`).
 
-| | Person 1 (Pi: PKI, Mosquitto) | Person 2 (this checklist: ESP32, Node-RED, Wireshark, updater) |
+| Where | Task | Status |
 | :--- | :--- | :--- |
+| Laptop | 9.1 PKI — `bash gateway/make_pki.sh` → `~/grp3-pki/` (outside the repo) | ✅ done 10 Dec 2026 |
+| Laptop | 9.4 signing key — `gateway/updater/sign_config.sh` → `~/grp3-pki/signing/` | ✅ done |
+| Laptop | 9.7 `gateway/updater/updater.py` + tests `65_` | ✅ done |
+| Laptop | 9.5 firmware code (TLS when `BROKER_TLS_NAME` is defined) | ✅ code written, ⬜ compile + flash |
+| Pi | 9.2 Mosquitto `8883` + ACL, close `1883` · 9.3 `bridge.py` TLS · 9.6 Node-RED TLS | ⬜ |
+| Pi + ESP32 | Flash both nodes, tests `61_`–`64_` | ⬜ |
+
+--- | :--- | :--- |
 | Tasks | 9.1 PKI · 9.2 close 1883 + ACL · 9.3 `bridge.py` TLS · 9.4 signing key | **9.5** firmware mTLS · **9.6** Node-RED mTLS · **9.7** signed update tests |
 | Evidence | `60_` certs | `61_`–`65_` |
 
 ---
 
-## 0. Before you start (blocked until Person 1 finishes 9.1 – 9.2)
+## 0. PKI (Task 9.1, `M1`) — done on the laptop
 
-- [ ] Person 1 confirms `ss -tlnp | grep -E "1883|8883"` shows **only 8883**.
-- [ ] `/etc/hosts` on the Pi contains `127.0.0.1 gw.grp3.lab` (Node-RED and `bridge.py` connect by name).
-- [ ] Received **privately (USB / direct)** — never GitHub or group chat:
-  `ca.crt`, `sensor01.crt/.key`, `sensor02.crt/.key`, `dashboard.crt/.key`.
-  Test-only, for evidence `64_` and the Stage 12 re-test: `logshipper.crt/.key` (or ask Person 1 to run those commands).
-  **Never** `ca.key` or `fw_sign.key`.
-- [ ] Received for 9.7: `fw_sign.pub`, `config.json` (v3), `config.sig`.
-- [x] `.gitignore` extended for PKI files: `*.key`, `*.pem` plus `*.csr`, `*.srl`, `*.crl`, `pki/`, `fw_sign.*` (except `fw_sign.pub`).
-  Still check `git status` shows **no** certificate or key files before every commit.
-- [ ] Capture the **Before** side now if not already done: Stage 6 `33_plaintext_mqtt.png` (readable JSON on 1883) and `36_spoofed_publish.png`.
+`bash gateway/make_pki.sh` created an EC P-256 CA and one certificate per identity in `C:\Users\USER\grp3-pki`
+(**outside the repo**; re-running keeps existing keys):
+
+| Identity | CN = MQTT username | Used by |
+| :--- | :--- | :--- |
+| `server` | SAN `DNS:gw.grp3.lab, DNS:localhost, IP:127.0.0.1, IP:100.71.50.103` | Mosquitto on `8883` |
+| `sensor01`, `sensor02` | `sensor01`, `sensor02` | ESP32 nodes |
+| `dashboard`, `bridge`, `logshipper` | same as file name | Node-RED, `bridge.py`, `logshipper.py` |
+
+- `ca/` — `ca.key` (**never leaves the laptop**), `ca.crt`, CRL database for the revocation drill (`M11`), `ca.crl`
+- `pi/` — copy to `~/pki` on the Pi (`scp -r pi/* pi@100.71.50.103:~/pki/`)
+- `esp32/sensor0X_tls.h` — paste into that node's git-ignored `secrets.h`
+- Evidence `60_`: `openssl x509 -in certs/server.crt -noout -subject -ext subjectAltName` (+ one client cert)
+
+- [x] `.gitignore` covers `*.key`, `*.pem`, `*.csr`, `*.srl`, `*.crl`, `pki/`, `fw_sign.*` (except `fw_sign.pub`). Still check `git status` before every commit.
+- [ ] On the Pi: `/etc/hosts` contains `127.0.0.1 gw.grp3.lab` (Node-RED, `bridge.py`, `logshipper.py` connect by name).
+- [ ] Capture the **Before** side if not already done: Stage 6 `33_plaintext_mqtt.png` and `36_spoofed_publish.png`.
 
 ---
 
@@ -38,12 +55,12 @@ Both `firmware/node1_fridge/node1_fridge.ino` and `firmware/node2_power/node2_po
 - [ ] In each node's **git-ignored** `secrets.h` (template: `secrets.h.example`):
   - `MQTT_HOST` = the Pi's **LAN** IP (the ESP32 is not on Tailscale), `MQTT_PORT 8883`
   - `BROKER_TLS_NAME "gw.grp3.lab"` (the ESP32 cannot verify an IP against the cert; it verifies this name)
-  - `CA_CERT`, `CLIENT_CERT`, `CLIENT_KEY` as `R"EOF( ... )EOF"` raw strings — `sensor01.*` on Node 1, `sensor02.*` on Node 2
-- [ ] `#include <WiFiClientSecure.h>` and replace `WiFiClient wifiClient;` with `WiFiClientSecure wifiClient;`.
-- [ ] **Wait for NTP before TLS.** `configTime()` is already called on Wi-Fi connect, but the code does not wait
+  - paste `~/grp3-pki/esp32/sensor01_tls.h` (Node 1) / `sensor02_tls.h` (Node 2): `BROKER_TLS_NAME`, `CA_CERT`, `CLIENT_CERT`, `CLIENT_KEY`
+- [x] Code: `WiFiClientSecure` is used automatically when `BROKER_TLS_NAME` is defined, otherwise plain `WiFiClient` on 1883 (both sketches). Not compiled yet — no Arduino toolchain on the laptop used.
+- [x] **Wait for NTP before TLS.** `configTime()` is already called on Wi-Fi connect, but the code does not wait
   for a valid clock. Skip the MQTT attempt until `time(nullptr) > 1700000000` (a 2023+ date). Without this the
   ESP32 thinks it is 1970 and rejects the certificate as "not yet valid". Keep the sensor/buzzer loop running while waiting.
-- [ ] Open the TLS socket yourself, then let `PubSubClient` reuse it (it only reconnects when the socket is closed):
+- [x] Open the TLS socket yourself, then let `PubSubClient` reuse it (it only reconnects when the socket is closed):
   ```cpp
   IPAddress brokerIP; brokerIP.fromString(MQTT_HOST);
   if (!wifiClient.connected()) {
@@ -96,24 +113,19 @@ R2 must be sent as `logshipper` (`--cert logshipper.crt --key logshipper.key -t 
 
 ---
 
-## 4. Task 9.7 — Signed config update & anti-rollback (`M4`)
+## 4. Task 9.7 — Signed config update & anti-rollback (`M4`) ✅
 
-- [ ] **Write `updater.py`** — the handoff mentions `src/updater.py`, but it is not in this repo yet. Minimum behaviour:
-  1. load `config.json` and `config.sig`, verify the ECDSA-P256/SHA-256 signature with `fw_sign.pub`
-     (e.g. Python `cryptography`, or `openssl dgst -sha256 -verify fw_sign.pub -signature config.sig config.json`);
-  2. if invalid → print `REJECTED: invalid signature`, exit non-zero;
-  3. if `version <= CURRENT_VERSION` (start at `2`) → print `REJECTED: rollback attempt`;
-  4. else → print `ACCEPTED: applying version N` and store `N` as the new current version.
-  Verify the signature **before** parsing/using any field.
-- [ ] Tests for `65_updater_m4.png`:
+- `gateway/updater/sign_config.sh <config.json>` — signs with `~/grp3-pki/signing/fw_sign.key` (ECDSA P-256 / SHA-256), writes `<config.json>.sig`. The private key stays on the laptop; only `fw_sign.pub` goes to the device.
+- `gateway/updater/updater.py` — verifies the signature with `fw_sign.pub` (`openssl` CLI, no extra package) **before** parsing; rejects `version <= current` (starts at `2`); stores the accepted version atomically.
+- `bash gateway/updater/run_m4_tests.sh` — runs all tests below in a throw-away folder. Output: [`65_updater_m4.txt`](65_updater_m4.txt) (10 Dec 2026).
 
 | # | Test | Type | Expected | Result |
 | :--- | :--- | :--- | :--- | :--- |
-| 65a | Valid `config.json` v3 + `config.sig` | Positive | `ACCEPTED: applying version 3` | ⬜ |
-| 65b | Change one character in `config.json`, keep old signature | Negative (tamper) | `REJECTED: invalid signature` | ⬜ |
-| 65c | Correctly signed `version: 2` (or 1) config | Negative (rollback) | `REJECTED: rollback attempt` | ⬜ |
-
-(65c needs Person 1 to sign an old-version config — `fw_sign.key` stays with Person 1.)
+| 65a | Valid `config_v3.json` + signature | Positive | `ACCEPTED: applying version 3` | ✅ |
+| 65b | `temp_high_c` 8.0 → 80.0, old signature kept | Negative (tamper) | `REJECTED: invalid signature` | ✅ |
+| 65c | Genuine signed `version: 2` after v3 installed | Negative (rollback) | `REJECTED: rollback attempt` | ✅ `(version 2 <= current 3)` |
+| 65d | Same signed v3 replayed | Negative (replay) | `REJECTED: rollback attempt` | ✅ `(version 3 <= current 3)` |
+| 65e | Valid-looking v3 signed with an attacker's own key | Negative (forged) | `REJECTED: invalid signature` | ✅ |
 
 ---
 
@@ -121,12 +133,12 @@ R2 must be sent as `logshipper` (`--cert logshipper.crt --key logshipper.key -t 
 
 | File | Shows | Owner | Status |
 | :--- | :--- | :--- | :--- |
-| `60_pki_certs.png` | `openssl x509 -noout -subject -ext subjectAltName` for server + client certs | Person 1 | ⬜ |
-| `61_mtls_nodes_connected.png` | All four identities authenticated on 8883 | Person 1 + 2 | ⬜ |
-| `62_wireshark_tls_8883.png` + `62_tls_8883.pcapng` | Encrypted Application Data (After; Before = `33_`) | Person 2 | ⬜ |
-| `63_neg_1883_closed_nocert.png` | 63a + 63b | Person 2 | ⬜ |
-| `64_neg_acl_spoof_denied.png` | 64 (+ 64b) — mitigates `36_spoofed_publish.png` | Person 2 | ⬜ |
-| `65_updater_m4.png` | 65a – 65c | Person 2 | ⬜ |
+| `60_pki_certs.png` | `openssl x509 -noout -subject -ext subjectAltName` for server + client certs | — | ⬜ |
+| `61_mtls_nodes_connected.png` | All four identities authenticated on 8883 | — | ⬜ |
+| `62_wireshark_tls_8883.png` + `62_tls_8883.pcapng` | Encrypted Application Data (After; Before = `33_`) | — | ⬜ |
+| `63_neg_1883_closed_nocert.png` | 63a + 63b | — | ⬜ |
+| `64_neg_acl_spoof_denied.png` | 64 (+ 64b) — mitigates `36_spoofed_publish.png` | — | ⬜ |
+| `65_updater_m4.txt` (+ terminal screenshot `65_updater_m4.png`) | 65a – 65e | — | ✅ txt, ⬜ png |
 
 ---
 
@@ -135,6 +147,6 @@ R2 must be sent as `logshipper` (`--cert logshipper.crt --key logshipper.key -t 
 - [ ] `M1` unique X.509 identity per device and service
 - [ ] `M2` mutual TLS on 8883, 1883 closed
 - [ ] `M3` per-device topic ACLs enforced
-- [ ] `M4` signed updates with anti-rollback
+- [x] `M4` signed updates with anti-rollback
 
 **Next:** Stage 10 — gateway & server hardening, RBAC (`M5`, `M6`).

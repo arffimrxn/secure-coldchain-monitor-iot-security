@@ -1,0 +1,40 @@
+== Stage 9 / M4 signed config update + anti-rollback — 2026-12-10 12:22 ==
+
+--- 65b NEGATIVE tampered file (temp_high_c 8.0 -> 80.0), original v3 signature kept
+4c4
+<   "temp_high_c": 8.0,
+---
+>   "temp_high_c": 80.0,
+
+$ python updater.py config_v3_tampered.json
+current version: 2
+REJECTED: invalid signature
+(exit 1)
+
+--- 65e NEGATIVE signed with an attacker's own key, not fw_sign.key
+
+$ python updater.py config_v3_attacker.json
+current version: 2
+REJECTED: invalid signature
+(exit 1)
+
+--- 65a POSITIVE valid v3 signed with fw_sign.key
+
+$ python updater.py config_v3.json
+current version: 2
+ACCEPTED: applying version 3
+(exit 0)
+
+--- 65c NEGATIVE genuine signed v2 (older) after v3 is installed
+
+$ python updater.py config_v2.json
+current version: 3
+REJECTED: rollback attempt (version 2 <= current 3)
+(exit 1)
+
+--- 65d NEGATIVE replay the same signed v3 again
+
+$ python updater.py config_v3.json
+current version: 3
+REJECTED: rollback attempt (version 3 <= current 3)
+(exit 1)
