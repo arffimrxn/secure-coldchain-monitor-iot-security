@@ -2,6 +2,9 @@
  * Node 1 — Fridge monitor (ESP32-DevKitC) · STAGE 8 (Wi-Fi + MQTT + Remote CMD)
  * Secure Cold-Chain Vaccine-Fridge Monitor · IIB20804
  *
+ * Stage 9: if secrets.h defines BROKER_TLS_NAME, MQTT runs over mutual TLS (port 8883)
+ * with this node's own X.509 certificate; otherwise the Stage 6 plaintext 1883 baseline.
+ *
  *   GPIO23  red security LED      (Stage 1)
  *   GPIO4   DS18B20 temperature   (Stage 2)
  *   GPIO19  reed switch, door     (Stage 3)
@@ -58,7 +61,12 @@ const char* ALARM_JSON[] = {"NONE", "DOOR", "TEMP", "BREACH"};
 
 OneWire oneWire(TEMP_PIN);
 DallasTemperature probe(&oneWire);
+#ifdef BROKER_TLS_NAME          // Stage 9: mutual TLS on 8883 (M1 identity, M2 encryption)
+#include <WiFiClientSecure.h>
+WiFiClientSecure wifiClient;
+#else                            // Stage 6 baseline: plaintext 1883
 WiFiClient wifiClient;
+#endif
 PubSubClient mqtt(wifiClient);
 
 // door
@@ -185,6 +193,27 @@ void maintainNetwork(unsigned long now) {
   if (now - lastMqttTryAt >= MQTT_RETRY_MS) {
     lastMqttTryAt = now;
     const char* lwt = "{\"device\":\"" DEVICE_ID "\",\"status\":\"offline\"}";
+#ifdef BROKER_TLS_NAME
+    // Certificates have validity dates, and the ESP32 boots thinking it is 1970: wait for NTP.
+    if (time(nullptr) < 1700000000) {
+      Serial.println(">>> Waiting for NTP time before TLS...");
+      return;
+    }
+    // Open the TLS socket ourselves so the broker cert is checked against BROKER_TLS_NAME
+    // (mbedTLS cannot match an IP). PubSubClient reuses an already-connected client.
+    if (!wifiClient.connected()) {
+      IPAddress brokerIP;
+      brokerIP.fromString(MQTT_HOST);
+      Serial.printf(">>> TLS %s:%d, verify %s... ", MQTT_HOST, MQTT_PORT, BROKER_TLS_NAME);
+      if (!wifiClient.connect(brokerIP, MQTT_PORT, BROKER_TLS_NAME, CA_CERT, CLIENT_CERT, CLIENT_KEY)) {
+        char err[96];
+        wifiClient.lastError(err, sizeof err);
+        Serial.printf("failed: %s\n", err);
+        return;
+      }
+      Serial.println("OK");
+    }
+#endif
     Serial.printf(">>> Connecting MQTT %s:%d as %s... ", MQTT_HOST, MQTT_PORT, DEVICE_ID);
     if (mqtt.connect(DEVICE_ID, TOPIC_TELEMETRY, 1, false, lwt)) {
       Serial.println("OK");
