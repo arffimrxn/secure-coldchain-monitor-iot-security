@@ -1,12 +1,46 @@
-# Stage 6 — Security hardening (mTLS, ACL, oneM2M ACP, firewall)
+# Stages 9–11 — Security hardening (mTLS, ACL, signed updates, firewall, RBAC, oneM2M ACP)
 
-## What I did
+Full write-ups and evidence:
+- **Stage 9 (`M1`–`M4`):** [`evidence/stage_9/09-mtls-acl-signed-updates.md`](evidence/stage_9/09-mtls-acl-signed-updates.md)
+- **Stage 10 (`M5`, `M6`):** [`evidence/stage_10/10-gateway-hardening.md`](evidence/stage_10/10-gateway-hardening.md)
+- **Stage 11 (`M7`, `M8`, `M12`):** not started — needs the Mobius / MySQL Windows PC
+- Threats and traceability: [`../security/threat-model.md`](../security/threat-model.md)
 
-## 📸 Evidence to capture
-- [ ] wiring photo
-- [ ] working screenshot (serial / dashboard / capture)
-- [ ] (security stages) BEFORE vs AFTER proof
+## Status
+
+| Control | What | Status | Evidence |
+| :--- | :--- | :--- | :--- |
+| `M1` | Unique X.509 identity per device and service (CN = MQTT username) | ✅ Pi · ESP32 flash pending | `60_`, `63_64_` |
+| `M2` | Mutual TLS 1.3 on `8883`, `1883` closed | ✅ | `62_`, `63_` |
+| `M3` | Per-identity topic ACL, everything else denied | ✅ | `64_`, Stage 12 `93_` |
+| `M4` | ECDSA-signed config updates + anti-rollback | ✅ (gateway updater) | `65_` |
+| `M5` | Pi hardening: patches + auto-updates, ufw default deny (incl. Tailscale), SSH keys only, fail2ban, unused services off, sandboxed service users | ✅ Pi · Mobius PC pending | `70_`–`73_` |
+| `M6` | RBAC: Node-RED login page with 3 roles (admin / soc / clinic), server-side command guard, audit log | ✅ | `75_`, `76_` |
+| `M7` | oneM2M ACP default deny (`RSC 4103`) | ⬜ Stage 11 | — |
+| `M8` | HTTPS gateway → Mobius | ⬜ Stage 11 | — |
+| `M12` | No PII + ≤ 90-day retention purge | ⬜ Stage 11 | — |
+
+## Before → after
+
+| Check | Before (Stage 6/7 baseline) | After (Stages 9–10) |
+| :--- | :--- | :--- |
+| MQTT traffic | Readable JSON on `1883` ([`33_`](evidence/stage_6/33_plaintext_mqtt.png)) | TLS 1.3 only, 0 readable MQTT packets ([`62_`](evidence/stage_9/62_wireshark_tls_8883.png)) |
+| Fake publish as `sensor01` | Accepted, anonymous ([`36_`](evidence/stage_6/36_spoofed_publish.png)) | No cert / foreign CA / wrong device → rejected ([`63_64_`](evidence/stage_9/63_64_mtls_acl_tests.txt)) |
+| Tampered / old config | — | Rejected: bad signature, rollback ([`65_`](evidence/stage_9/65_updater_m4.png)) |
+| Open ports on the Pi (Tailscale) | 5: `22`, `111` rpcbind, `1880`, `1883` plaintext MQTT, `7070` ([`70_`](evidence/stage_10/70_nmap_pi_before.txt)) | 3: `22`, `1880`, `8883` ([`71_`](evidence/stage_10/71_nmap_pi_after.txt)) |
+| lynis hardening index | 61 | 67 |
+| SSH password guessing | Possible | Keys only + fail2ban; failures alert the SOC tab |
+| Node-RED editor / dashboard | Open to anyone on the network | Login page, 3 roles, `clinic` denied commands ([`76_`](evidence/stage_10/76_clinic_rbac_denied.png)) |
 
 ## Problems & fixes
 
+- Tailscale's own firewall rule bypassed ufw → `netfilter-mode=nodivert` ([`71a_`](evidence/stage_10/71a_finding_tailscale_bypass.txt)).
+- fail2ban counted 0 key-only SSH failures → `mode = aggressive`.
+- Windows OpenSSL rewrote `/CN=` and `/c/` paths → relative paths in `openssl.cnf`, `MSYS2_ARG_CONV_EXCL`.
+- The login module's flow used `1883` → broker node switched to `gw.grp3.lab:8883` mTLS before deploying.
+
 ## Result
+
+- [x] Stage 9 on the gateway (`M1`–`M4`) — ESP32 TLS firmware ready, flashing pending
+- [x] Stage 10 on the Pi (`M5`, `M6`) — Mobius PC part pending
+- [ ] Stage 11 (`M7`, `M8`, `M12`) — needs the Mobius PC

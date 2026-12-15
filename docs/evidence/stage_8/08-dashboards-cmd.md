@@ -9,7 +9,7 @@
 * **Node 1 (`firmware/node1_fridge/node1_fridge.ino`):**
   * Subscribes to `TOPIC_CMD` (`campus/sensor01/cmd`) on MQTT connect.
   * `onMqttCmd` parses `"breach"` / `"clear"` (plain text or JSON `{"cmd":"breach"}`) and drives the same `breach` boolean flag as the Serial Monitor, enforcing priority (`BREACH > TEMP > DOOR`) and locking the red security LED + fast continuous buzzer pattern.
-* **Node-RED Dashboard (`gateway/nodered_flow.json`):**
+* **Node-RED Dashboard (`gateway/dashboard.json`, then named `nodered_flow.json`):**
   * **Tab 1 — Smart Fridge Monitor:** Dynamic status banners for fridge safety and mains power, live temperature donut gauge & trend chart, door open timer, and mains power step chart.
   * **Tab 2 — Security Ops (SOC):** Remote **Trigger Security Breach Alarm** / **Clear Security Breach** buttons publishing to `campus/sensor01/cmd`, plus a real-time security & anomaly feed flagging implausible/spoofed temperatures, sequence replay/gaps, LWT offline drops, and operator commands.
 
