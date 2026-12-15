@@ -9,5 +9,5 @@
 
 ## Result
 
-- 22 threats: 15 mitigated, 4 partial, 3 open — the 3 open ones are the Mobius backend (Stage 11: `M7`, `M8`, `M12`).
+- 22 threats: 16 mitigated, 3 partial, 3 open — the 3 open ones are the Mobius backend (Stage 11: `M7`, `M8`, `M12`).
 - Every attack-tree path against the fridge alarm itself is blocked or alerts on the SOC tab within 60 s.

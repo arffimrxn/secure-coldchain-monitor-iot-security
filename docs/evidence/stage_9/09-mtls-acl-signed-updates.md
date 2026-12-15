@@ -147,11 +147,23 @@ R2 must be sent as `logshipper` (`--cert logshipper.crt --key logshipper.key -t 
 | :--- | :--- | :--- |
 | [`60_pki_certs.txt`](60_pki_certs.txt) | Every certificate: subject, issuer, SAN, key usage, chain check | ✅ |
 | [`63_64_mtls_acl_tests.txt`](63_64_mtls_acl_tests.txt) | Tests 61, 63a–c, 64a–c with broker log | ✅ |
-| [`62_tls_8883.pcapng`](62_tls_8883.pcapng) + [`62_tls_8883_analysis.txt`](62_tls_8883_analysis.txt) | Encrypted traffic (After; Before = `33_`) | ✅ (⬜ Wireshark screenshot `62_wireshark_tls_8883.png`) |
-| [`65_updater_m4.txt`](65_updater_m4.txt) | 65a – 65e | ✅ (⬜ terminal screenshot `65_updater_m4.png`) |
+| [`62_wireshark_tls_8883.png`](62_wireshark_tls_8883.png), [`62_tls_8883.pcapng`](62_tls_8883.pcapng) + [`62_tls_8883_analysis.txt`](62_tls_8883_analysis.txt) | Encrypted traffic (After; Before = `33_`) | ✅ |
+| [`65_updater_m4.png`](65_updater_m4.png) + [`65_updater_m4.txt`](65_updater_m4.txt) | 65a – 65e | ✅ |
 | `61_esp32_mtls_serial.png` | Both ESP32 Serial Monitors on 8883 + dashboard ONLINE | ⬜ after flashing |
 
 ---
+
+![Wireshark: TLS on 8883 — SNI gw.grp3.lab, only Application Data](62_wireshark_tls_8883.png)
+
+`62_wireshark_tls_8883.png` — filter `tls.handshake.type == 1 || tls.app_data`: every packet after the `Client Hello
+(SNI=gw.grp3.lab)` is encrypted `Application Data`; no MQTT topic or JSON is readable (compare `33_`). The Client Hello's
+`Version: TLS 1.2 (0x0303)` is the fixed legacy field every TLS 1.3 client sends; the negotiated version is TLS 1.3
+(`supported_versions`, see [`62_tls_8883_analysis.txt`](62_tls_8883_analysis.txt)).
+
+![M4 signed config update and anti-rollback: 1 accepted, 4 rejected](65_updater_m4.png)
+
+`65_updater_m4.png` — `run_m4_tests.sh`: the tampered file (`temp_high_c 8.0 → 80.0`) and the attacker-signed file fail the
+signature check, the genuine v3 is applied, and both the older signed v2 and a replay of v3 are refused as rollbacks.
 
 ## 6. Result
 

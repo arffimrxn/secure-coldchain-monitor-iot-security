@@ -1,0 +1,26 @@
+{
+  "_comment": "Template only — generate real auth-users.json (git-ignored) with: node gateway/manage_users.js add <path>/auth-users.json <username> <role> <strong-password>",
+  "users": [
+    {
+      "username": "admin",
+      "role": "admin",
+      "disabled": false,
+      "scryptHash": "scrypt$<random-salt-hex>$<scrypt-derived-hex>",
+      "bcryptHash": "$2b$10$<bcrypt-hash-for-nodered-editor>"
+    },
+    {
+      "username": "soc_ops",
+      "role": "soc_operator",
+      "disabled": false,
+      "scryptHash": "scrypt$<random-salt-hex>$<scrypt-derived-hex>",
+      "bcryptHash": "$2b$10$<bcrypt-hash-for-nodered-editor>"
+    },
+    {
+      "username": "clinic_staff",
+      "role": "clinic_viewer",
+      "disabled": false,
+      "scryptHash": "scrypt$<random-salt-hex>$<scrypt-derived-hex>",
+      "bcryptHash": null
+    }
+  ]
+}
