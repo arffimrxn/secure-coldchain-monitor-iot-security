@@ -1,0 +1,22 @@
+== Stage 10 finding: Tailscale traffic bypassed ufw — 2026-12-15 ==
+
+Scan from the laptop over Tailscale AFTER ufw was enabled (step 10b), same command as 70_/71_:
+  nmap --unprivileged -sT -sV -Pn -p 1-10000 100.71.50.103
+Result (copied from that scan's output; the file was then overwritten by the fixed scan 71_nmap_pi_after.txt):
+  Not shown: 9995 filtered tcp ports (no-response)
+  22/tcp   open  ssh              (protocol 2.0)
+  1880/tcp open  vsat-control?
+  3389/tcp open  ms-wbt-server    Microsoft Terminal Service     <- xrdp, no ufw rule
+  7070/tcp open  ssl/realserver?                                 <- AnyDesk, ufw allows LAN only
+  8883/tcp open  ssl/secure-mqtt?
+
+Cause (sudo iptables -S on the Pi): tailscaled inserts its chain before ufw and accepts everything from tailscale0
+  -A INPUT -j ts-input
+  -A ts-input -i tailscale0 -j ACCEPT
+  -A INPUT -j ufw-before-logging-input ...
+So every device on the tailnet reached every listening port, whatever ufw said.
+
+Fix (gateway/pi-setup/10b2_tailscale_ufw.sh):
+  tailscale set --netfilter-mode=nodivert   -> INPUT no longer jumps to ts-input; ufw decides
+  ufw allow from 192.168.0.0/24 to any port 3389   (xrdp kept for the LAN only)
+After: 71_nmap_pi_after.txt -> only 22, 1880, 8883 open over Tailscale.
