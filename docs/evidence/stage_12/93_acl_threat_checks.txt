@@ -1,0 +1,21 @@
+== ACL checks for the threat model — 2026-12-15 23:21:10 ==
+
+---------- T6 NEGATIVE sensor02 sends "clear" to Node 1 command topic
+Warning: Publish 1 failed: Not authorized.
+(exit 0)
+
+---------- T6 NEGATIVE logshipper sends "clear" to Node 1 command topic
+Warning: Publish 1 failed: Not authorized.
+(exit 0)
+
+---------- T17 NEGATIVE dashboard forges a gateway security alert
+Warning: Publish 1 failed: Not authorized.
+(exit 0)
+
+---------- T17 NEGATIVE sensor01 forges a gateway security alert
+Warning: Publish 1 failed: Not authorized.
+(exit 0)
+
+---------- T6 NEGATIVE sensor01 subscribes to the whole broker (#) - reads nothing else
+Timed out
+(exit 27)
