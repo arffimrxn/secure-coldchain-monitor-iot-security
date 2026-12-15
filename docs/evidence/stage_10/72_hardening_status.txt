@@ -1,0 +1,64 @@
+== Stage 10 hardening status — 2026-12-15 22:47:00 ==
+
+--- ufw status verbose
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp on tailscale0       ALLOW IN    Anywhere                   # SSH via Tailscale
+1880/tcp on tailscale0     ALLOW IN    Anywhere                   # Node-RED via Tailscale
+8883/tcp on tailscale0     ALLOW IN    Anywhere                   # MQTT mTLS via Tailscale
+8883/tcp                   ALLOW IN    192.168.0.0/24             # MQTT mTLS from ESP32 LAN
+1880/tcp                   ALLOW IN    192.168.0.0/24             # Dashboard on clinic LAN
+22/tcp                     ALLOW IN    192.168.0.0/24             # SSH on LAN
+7070/tcp                   ALLOW IN    192.168.0.0/24             # AnyDesk LAN only
+41641/udp                  ALLOW IN    Anywhere                   # Tailscale direct connections
+3389/tcp                   ALLOW IN    192.168.0.0/24             # xrdp remote desktop LAN only
+22/tcp (v6) on tailscale0  ALLOW IN    Anywhere (v6)              # SSH via Tailscale
+1880/tcp (v6) on tailscale0 ALLOW IN    Anywhere (v6)              # Node-RED via Tailscale
+8883/tcp (v6) on tailscale0 ALLOW IN    Anywhere (v6)              # MQTT mTLS via Tailscale
+41641/udp (v6)             ALLOW IN    Anywhere (v6)              # Tailscale direct connections
+
+
+--- fail2ban-client status sshd
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed:	0
+|  |- Total failed:	0
+|  `- Journal matches:	_SYSTEMD_UNIT=ssh.service + _COMM=sshd
+`- Actions
+   |- Currently banned:	0
+   |- Total banned:	0
+   `- Banned IP list:	
+
+--- sshd effective settings
+logingracetime 30
+maxauthtries 3
+permitrootlogin no
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding no
+
+--- services and the user they run as
+  mosquitto   active    user=
+  nodered     active    user=pi
+  bridge      active    user=bridge
+  logshipper  active    user=logshipper
+  fail2ban    active    user=
+  rpcbind     inactive  user=
+
+--- bridge / logshipper sandbox (systemd-analyze security, lower = safer)
+  bridge      → Overall exposure level for bridge.service: 4.7 OK 🙂
+  logshipper  → Overall exposure level for logshipper.service: 4.7 OK 🙂
+
+--- unattended-upgrades
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+  upgradable now: 0
+
+--- lynis
+  Hardening index : 67 [#############       ]
+  Tests performed : 256

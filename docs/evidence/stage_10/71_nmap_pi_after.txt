@@ -1,0 +1,47 @@
+# Nmap 7.95 scan initiated Tue Dec 15 22:38:51 2026 as: "C:\\Program Files (x86)\\Nmap\\nmap.exe" --unprivileged -sT -sV -Pn -p 1-10000 -oN 71_nmap_pi_after.txt 100.71.50.103
+Nmap scan report for 100.71.50.103
+Host is up (0.011s latency).
+Not shown: 9997 filtered tcp ports (no-response)
+PORT     STATE SERVICE          VERSION
+22/tcp   open  ssh              (protocol 2.0)
+1880/tcp open  vsat-control?
+8883/tcp open  ssl/secure-mqtt?
+2 services unrecognized despite returning data. If you know the service/version, please submit the following fingerprints at https://nmap.org/cgi-bin/submit.cgi?new-service :
+==============NEXT SERVICE FINGERPRINT (SUBMIT INDIVIDUALLY)==============
+SF-Port22-TCP:V=7.95%I=7%D=12/15%Time=6B215139%P=i686-pc-windows-windows%r
+SF:(NULL,13,"SSH-2\.0-Tailscale\r\n");
+==============NEXT SERVICE FINGERPRINT (SUBMIT INDIVIDUALLY)==============
+SF-Port1880-TCP:V=7.95%I=7%D=12/15%Time=6B21513E%P=i686-pc-windows-windows
+SF:%r(GetRequest,777,"HTTP/1\.1\x20200\x20OK\r\nContent-Type:\x20text/html
+SF:;\x20charset=utf-8\r\nContent-Length:\x201731\r\nETag:\x20W/\"6c3-FSVi0
+SF:K\+5E/32MXA5dR2us93gYzM\"\r\nDate:\x20Tue,\x2015\x20Dec\x202026\x2014:3
+SF:9:59\x20GMT\r\nConnection:\x20close\r\n\r\n<!DOCTYPE\x20html>\n<html\x2
+SF:0lang=\"en\">\n<head>\n<meta\x20charset=\"utf-8\">\n<meta\x20http-equiv
+SF:=\"X-UA-Compatible\"\x20content=\"IE=edge\">\n<meta\x20name=\"viewport\
+SF:"\x20content=\"width=device-width,\x20initial-scale=1\">\n<meta\x20name
+SF:=\"apple-mobile-web-app-capable\"\x20content=\"yes\">\n<meta\x20name=\"
+SF:mobile-web-app-capable\"\x20content=\"yes\">\n<!--\n\x20\x20Copyright\x
+SF:20OpenJS\x20Foundation\x20and\x20other\x20contributors,\x20https://open
+SF:jsf\.org/\n\n\x20\x20Licensed\x20under\x20the\x20Apache\x20License,\x20
+SF:Version\x202\.0\x20\(the\x20\"License\"\);\n\x20\x20you\x20may\x20not\x
+SF:20use\x20this\x20file\x20except\x20in\x20compliance\x20with\x20the\x20L
+SF:icense\.\n\x20\x20You\x20may\x20obtain\x20a\x20copy\x20of\x20the\x20Lic
+SF:ense\x20at\n\n\x20\x20http://www\.apache\.org/licenses/LICENSE-2\.0\n\n
+SF:\x20\x20Unless\x20required\x20by\x20applicable\x20law\x20or\x20agreed\x
+SF:20to\x20in\x20writing,\x20software\n\x20\x20distributed\x20under\x20the
+SF:\x20License\x20is\x20distributed\x20on\x20an\x20")%r(HTTPOptions,C8,"HT
+SF:TP/1\.1\x20200\x20OK\r\nAllow:\x20GET,HEAD\r\nContent-Type:\x20text/htm
+SF:l;\x20charset=utf-8\r\nContent-Length:\x208\r\nETag:\x20W/\"8-ZRAf8oNBS
+SF:3Bjb/SU2GYZCmbtmXg\"\r\nDate:\x20Tue,\x2015\x20Dec\x202026\x2014:39:59\
+SF:x20GMT\r\nConnection:\x20close\r\n\r\nGET,HEAD")%r(RTSPRequest,C8,"HTTP
+SF:/1\.1\x20200\x20OK\r\nAllow:\x20GET,HEAD\r\nContent-Type:\x20text/html;
+SF:\x20charset=utf-8\r\nContent-Length:\x208\r\nETag:\x20W/\"8-ZRAf8oNBS3B
+SF:jb/SU2GYZCmbtmXg\"\r\nDate:\x20Tue,\x2015\x20Dec\x202026\x2014:39:59\x2
+SF:0GMT\r\nConnection:\x20close\r\n\r\nGET,HEAD")%r(RPCCheck,2F,"HTTP/1\.1
+SF:\x20400\x20Bad\x20Request\r\nConnection:\x20close\r\n\r\n")%r(DNSVersio
+SF:nBindReqTCP,2F,"HTTP/1\.1\x20400\x20Bad\x20Request\r\nConnection:\x20cl
+SF:ose\r\n\r\n")%r(DNSStatusRequestTCP,2F,"HTTP/1\.1\x20400\x20Bad\x20Requ
+SF:est\r\nConnection:\x20close\r\n\r\n");
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Tue Dec 15 22:39:59 2026 -- 1 IP address (1 host up) scanned in 68.24 seconds

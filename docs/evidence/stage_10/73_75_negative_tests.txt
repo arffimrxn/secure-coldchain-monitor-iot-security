@@ -1,0 +1,44 @@
+== Stage 10 tests on raspberrypi — 2026-12-15 22:44:26 ==
+
+---------- 73 NEGATIVE OpenSSH password login (keys only)
+pi@127.0.0.1: Permission denied (publickey).
+(exit 255)
+
+---------- 73b root login over OpenSSH
+root@127.0.0.1: Permission denied (publickey).
+(exit 255)
+
+---------- 73c logshipper turned the failed logins into Layer 2 alerts (secmon/gateway/alerts)
+"rule":"ssh_failed_login","severity":"HIGH","msg":"Connection closed by authenticating user root 127.0.0.1 port 54830 [preauth]
+"rule":"ssh_failed_login","severity":"HIGH","msg":"Connection closed by authenticating user pi 127.0.0.1 port 41374 [preauth]
+"rule":"ssh_failed_login","severity":"HIGH","msg":"Connection closed by authenticating user root 127.0.0.1 port 41382 [preauth]
+
+---------- 75 NEGATIVE Node-RED without login (expect 401)
+  GET /flows     -> 401
+  GET /settings  -> 401
+  GET /ui/       -> 401
+
+---------- 75b wrong dashboard password (expect 401)
+  GET /ui/ as clinic:wrong -> 401
+
+---------- 75c wrong editor password (expect 403)
+  POST /auth/token admin:wrong -> 403
+
+---------- Services and their users
+  mosquitto   active   user=
+  nodered     active   user=pi
+  bridge      active   user=bridge
+  logshipper  active   user=logshipper
+  fail2ban    active   user=
+
+---------- Listening TCP ports
+  *:3389
+  0.0.0.0:1880
+  0.0.0.0:22
+  0.0.0.0:7070
+  0.0.0.0:8883
+  100.71.50.103%tailscale0:58077
+  [::]:22
+  [::]:7070
+  [::]:8883
+  [fd7a:115c:a1e0::1531:3268]%tailscale0:60334

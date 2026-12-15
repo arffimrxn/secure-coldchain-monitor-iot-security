@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Stage 12 Layer 2 log source (M10 rule R2): gateway security events -> secmon/gateway/alerts.
 
-Follows the Mosquitto log and the SSH / fail2ban journal on the Raspberry Pi, turns security-relevant
+Follows the systemd journal of Mosquitto, SSH and fail2ban on the Raspberry Pi, turns security-relevant
 lines into small JSON alerts and publishes them over mutual TLS as identity `logshipper`:
 
     {"layer":"gateway","rule":"ssh_failed_login","severity":"HIGH","msg":"...","ts":1733800000}
 
-Run on the Pi (needs read access to the logs -> run as a service user in group adm / systemd-journal):
-    python3 logshipper.py --cafile ~/pki/ca.crt --cert ~/pki/logshipper.crt --key ~/pki/logshipper.key
+Runs on the Pi as the locked-down `logshipper.service` (user logshipper, groups adm + systemd-journal),
+installed by gateway/pi-setup/10b_harden.sh. Mosquitto needs `log_dest syslog` to log into the journal.
 
 Test without a broker (reads log lines from stdin, prints the alerts):
     python3 logshipper.py --dry-run < sample.log
@@ -109,7 +109,6 @@ def main():
     ap.add_argument("--cafile", default="/home/pi/pki/ca.crt")
     ap.add_argument("--cert", default="/home/pi/pki/logshipper.crt")
     ap.add_argument("--key", default="/home/pi/pki/logshipper.key")
-    ap.add_argument("--mosquitto-log", default="/var/log/mosquitto/mosquitto.log")
     ap.add_argument("--dry-run", action="store_true", help="read lines from stdin and print alerts, no MQTT")
     a = ap.parse_args()
 
@@ -120,9 +119,10 @@ def main():
         return
 
     sh = Shipper(mqtt_publisher(a))
+    # one journal stream for all three: no log-file permissions, and log rotation cannot break it
     sources = [
-        ["tail", "-n0", "-F", a.mosquitto_log],
-        ["journalctl", "-f", "-n0", "-o", "cat", "-u", "ssh.service", "-u", "fail2ban.service"],
+        ["journalctl", "-f", "-n0", "-o", "cat",
+         "-u", "mosquitto.service", "-u", "ssh.service", "-u", "fail2ban.service"],
     ]
     for cmd in sources:
         threading.Thread(target=follow, args=(cmd, sh), daemon=True).start()
