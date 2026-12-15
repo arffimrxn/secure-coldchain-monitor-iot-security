@@ -2,7 +2,7 @@
 
 **Goal:** Upgrade the Node-RED **Security Ops (SOC)** dashboard to monitor **≥ 2 architectural layers** with **≥ 3 alert rules**, including **≥ 1 statistical rule**, each firing in **< 60 s**. The dashboard redesign these rules run on (watchdog, timers, saved log, CSV export, ACK) is in Stage 8b: [`../stage_8/08b-dashboard-redesign.md`](../stage_8/08b-dashboard-redesign.md).
 
-> **Scope of this write-up:** `M10` (Person 2 — Node-RED). The Layer 2 log source `logshipper.py` (`90_`) and the CRL revocation drill `M11` (`92_`) belong to Person 1 and are documented separately. Until `logshipper.py` runs, Rule R2 was exercised by publishing the same JSON format to `secmon/gateway/alerts` by hand.
+> **Scope of this write-up:** `M10` (Node-RED rules). Rule R2 was first exercised by publishing the `logshipper` JSON format to `secmon/gateway/alerts` by hand (below). Since 15 Dec 2026 the real [`logshipper.py`](../../../gateway/logshipper.py) runs as a service on the Pi and sends TLS, SSH and fail2ban events (Stage 9/10 evidence). The revocation drill `M11` is in [`12-revocation-drill-m11.md`](12-revocation-drill-m11.md).
 
 **Date tested:** 27 Nov 2026 · **Node-RED** 5.0.10 · **node-red-dashboard** 3.6.6 · **Branch:** `dashboard/redesign` · **Flow:** [`gateway/dashboard.json`](../../../gateway/dashboard.json)
 

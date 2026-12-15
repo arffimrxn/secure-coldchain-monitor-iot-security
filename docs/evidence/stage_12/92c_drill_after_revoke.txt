@@ -1,0 +1,33 @@
+== M11 revocation drill — phase: after — 2026-12-15 23:11:14 ==
+
+---------- 23:11:14 CRL loaded by the broker (same file as ~/pki/ca.crl)
+  Serial Number: 1002
+  Revocation Date: Dec 15 15:08:04 2026 GMT
+
+---------- 23:11:14 why the stolen key fails: openssl verify -crl_check
+CN=sensor02, O=grp3
+error 23 at 0 depth lookup: certificate revoked
+error /home/pi/drill/stolen_sensor02.crt: verification failed
+sensor02.crt: OK
+
+---------- 23:11:14 NEGATIVE stolen (revoked) sensor02 key
+Error: The connection was lost.
+(exit 7)
+
+---------- 23:11:14 POSITIVE replacement sensor02 key (serial 1006)
+(exit 0)
+
+---------- 23:11:14 POSITIVE sensor01 unaffected
+(exit 0)
+
+---------- 23:11:17 broker log
+2026-12-15 23:10:58: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed
+2026-12-15 23:10:58: New client connected from 127.0.0.1:57250 as auto-A554579A-B4C9-08B5-40A0-BB7E18EA07ED (p5, c1, k60, u'sensor02').
+2026-12-15 23:10:59: New client connected from 127.0.0.1:57260 as auto-7385B190-7981-8683-9940-0AF13FACA559 (p5, c1, k60, u'sensor01').
+2026-12-15 23:11:14: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed
+2026-12-15 23:11:14: New client connected from 127.0.0.1:56608 as auto-44084ED5-1F83-8F16-0DE4-CE31B58AB123 (p5, c1, k60, u'sensor02').
+2026-12-15 23:11:14: New client connected from 127.0.0.1:56618 as auto-6EE2A08E-04C5-11D1-8242-0167345CB1F6 (p5, c1, k60, u'sensor01').
+
+---------- 23:11:17 Layer 2 alert sent to the SOC by logshipper
+"rule":"tls_handshake_fail","severity":"HIGH","msg":"2026-12-15 23:10:58: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed
+"rule":"tls_handshake_fail","severity":"HIGH","msg":"2026-12-15 23:11:14: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed

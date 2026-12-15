@@ -1,0 +1,15 @@
+== 2026-12-15 23:08:03 revoke on the laptop CA ==
+Database updated
+>>> revoked sensor02 (serial 1002), old files in certs/revoked/
+keep  server
+keep  sensor01
+issued sensor02
+keep  dashboard
+keep  bridge
+keep  logshipper
+all certificates verify against ca.crt
+>>> new sensor02 serial: 1006
+>>> CRL now lists:
+  Serial Number: 1002
+  Revocation Date: Dec 15 15:08:04 2026 GMT
+  CRL entry extensions:

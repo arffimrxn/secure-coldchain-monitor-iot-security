@@ -1,0 +1,11 @@
+== M11 revocation drill — phase: before — 2026-12-15 23:07:53 ==
+
+---------- 23:07:53 serial of the stolen sensor02 certificate
+serial=1002
+subject=CN=sensor02, O=grp3
+
+---------- 23:07:53 ATTACK: forged power cut + flood with the stolen sensor02 key (8 msgs in ~2 s)
+sent 1 sent 2 sent 3 sent 4 sent 5 sent 6 sent 7 sent 8 
+
+---------- 23:07:55 sensor01 still works
+(exit 0)
