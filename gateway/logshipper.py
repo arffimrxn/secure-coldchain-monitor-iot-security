@@ -35,12 +35,15 @@ RULES = [
     ("mqtt_client_lost",  "MEDIUM", re.compile(r"Client (\S+) (?:closed its connection|has exceeded timeout)", re.I)),
 ]
 
+# Noise that matches the patterns above but is not an attack (e.g. a client that just lost power / was killed)
+IGNORE = re.compile(r"unexpected eof while reading", re.I)
+
 DEDUP_S = 5  # same rule+text within this window is sent once (stops log storms flooding the SOC feed)
 
 
 def classify(line: str):
     line = line.strip()
-    if not line:
+    if not line or IGNORE.search(line):
         return None
     for rule, sev, rx in RULES:
         if rx.search(line):

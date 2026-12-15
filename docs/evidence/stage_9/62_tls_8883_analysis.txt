@@ -1,0 +1,21 @@
+== 62_tls_8883.pcapng — tshark analysis (Wireshark 4.2.4) ==
+Captured on the Pi with: tcpdump -i any port 8883, while sensor01 published 5 telemetry messages (gateway/pi-setup/09_capture_tls.sh)
+
+--- Protocol hierarchy
+sll                                      frames:100 bytes:41204
+  ip                                     frames:100 bytes:41204
+    tcp                                  frames:100 bytes:41204
+      tls                                frames:55 bytes:37944
+
+--- TLS records
+     35 Application Data
+      5 Server Hello, Change Cipher Spec, Application Data, Application Data, Application Data, Application Data, Application Data
+      5 Client Hello (SNI=gw.grp3.lab)
+      5 Change Cipher Spec, Application Data, Application Data, Application Data
+      5 Application Data, Application Data
+
+--- Negotiated version (Server Hello supported_version)
+      5 0x0304 = TLS 1.3
+
+--- Readable MQTT packets (Stage 6 baseline 33_ had readable JSON): 0
+--- Frames containing "sensor01", "temp" or "campus" in clear: 0

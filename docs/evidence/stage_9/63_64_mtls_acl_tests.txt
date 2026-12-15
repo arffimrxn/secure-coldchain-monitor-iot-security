@@ -1,0 +1,45 @@
+== Stage 9 mTLS / ACL tests on raspberrypi — 2026-12-15 21:59:14 ==
+
+---------- MQTT ports listening (expect only 8883)
+LISTEN 0      100                                   0.0.0.0:8883       0.0.0.0:*   
+LISTEN 0      100                                      [::]:8883          [::]:*   
+
+---------- 63a NEGATIVE plaintext: mosquitto_sub -h 192.168.0.24 -p 1883
+Error: Connection refused
+(exit 1)
+
+---------- 63b NEGATIVE TLS without a client certificate
+Error: The connection was lost.
+(exit 7)
+
+---------- 63c NEGATIVE self-made certificate CN=sensor01 from a different CA
+Error: The connection was lost.
+(exit 7)
+
+---------- 64 NEGATIVE spoof: sensor02 certificate publishes to campus/sensor01/telemetry
+Warning: Publish 1 failed: Not authorized.
+(exit 0)
+
+---------- 64b POSITIVE sensor01 certificate publishes to its own topic
+(exit 0)
+
+---------- 64c NEGATIVE dashboard identity tries to publish telemetry
+Warning: Publish 1 failed: Not authorized.
+(exit 0)
+
+---------- Received by the dashboard identity (only 64b may appear)
+campus/sensor01/telemetry {"device":"sensor01","seq":2,"temp":5.1,"door":"closed","door_open_s":0,"alarm":"NONE","note":"test64b"}
+Timed out
+
+---------- 61 identities authenticated on 8883 (broker log, username = certificate CN)
+user=bridge   client-id: bridge
+user=dashboard   client-id: auto-4141B11A-F84B-43F3-C57F-BD451EB94E75
+user=logshipper   client-id: logshipper
+user=sensor01   client-id: auto-D95C96CF-E456-97D0-B802-969B7F821DE9
+user=sensor02   client-id: auto-A5699C20-43C5-4EB6-1B1D-64B7720E6AEC
+
+---------- Rejected TLS handshakes in broker log
+2026-12-15 21:58:54: OpenSSL Error[0]: error:0A0000C7:SSL routines::peer did not return a certificate
+2026-12-15 21:58:54: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed
+2026-12-15 21:59:14: OpenSSL Error[0]: error:0A0000C7:SSL routines::peer did not return a certificate
+2026-12-15 21:59:14: OpenSSL Error[0]: error:0A000086:SSL routines::certificate verify failed
