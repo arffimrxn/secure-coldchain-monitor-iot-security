@@ -103,18 +103,56 @@ The same check also showed that fail2ban's default `sshd` filter ignores key-onl
 
 ![Editor login](75_nodered_login_editor.png)
 
+## 5b. Upgrade: dashboard login page + 3 roles (16 Dec 2026)
+
+The browser pop-up (`httpNodeAuth`, one user) was replaced by a team-built login module,
+[`gateway/nodered_auth.js`](../../../gateway/nodered_auth.js) (by Haru), installed with
+[`10e_nodered_login.sh`](../../../gateway/pi-setup/10e_nodered_login.sh) (`--undo` restores the backups).
+
+| Role | User | Node-RED editor | Dashboard `/ui` | Breach Trigger / Clear |
+| :--- | :--- | :--- | :--- | :--- |
+| `admin` | admin | full (`*`) | ✅ | ✅ |
+| `soc_operator` | soc | read-only | ✅ | ✅ |
+| `clinic_viewer` | clinic | ❌ no access | ✅ view | ❌ "Access denied" (server-side `RBAC Command Guard`) |
+
+- Login page `/ui/login`; passwords stored as **scrypt** hashes in `~/.node-red/auth-users.json` (mode 600, git-ignored),
+  set with `manage_users.js` which asks for them hidden (never on the command line).
+- 5 wrong passwords in 5 min → 60 s lockout (HTTP 429); CSRF token on the login form; HttpOnly + SameSite=Strict session
+  cookie; 30 min idle / 8 h absolute timeout; live dashboard data (Socket.IO) refused without a session.
+- Every login, failure, lockout, RBAC denial and flow deploy is written to a **SHA-256 hash-chained** `audit.jsonl`
+  (`node manage_users.js verify-audit audit.jsonl`) and shown on the SOC tab as rule **R4**.
+- The flow's MQTT broker was changed from Haru's `localhost:1883` to our `gw.grp3.lab:8883` mTLS (`tls-dashboard`).
+
+Tests: [`76_nodered_login_rbac_tests.txt`](76_nodered_login_rbac_tests.txt) — 76a redirect to login, 76c API 401,
+76d Socket.IO `Unauthorized`, 76e no CSRF → 403, 76f editor 401 / 403, 76g no Basic pop-up, 76h audit chain valid.
+76i (browser, `clinic`): **Trigger Security Breach** → toast *"Access denied: 'breach' requires SOC Operator or Admin role"*
+and a CRITICAL R4 `RBAC denied … attempted 'breach' on campus/sensor01/cmd` row; no command is published.
+
+| File | What |
+| :--- | :--- |
+| `76_login_page.png` | New `/ui/login` page (3 roles, audit notice) |
+| `76_clinic_dashboard_readonly.png` | Signed in as `clinic` (CLINIC STAFF badge, read-only notice, R4 sign-in events) |
+| `76_clinic_rbac_denied.png` | `clinic` presses Trigger Breach → RBAC Denied toast + CRITICAL R4 audit row |
+
+![Login page](76_login_page.png)
+
+![Clinic user is read-only](76_clinic_dashboard_readonly.png)
+
+![Clinic user denied the breach command](76_clinic_rbac_denied.png)
+
 ---
 
 ## 6. Limitations
 
 - **Windows Mobius/MySQL server** (`74_`, firewall `Mobius-7579-Gateway-Only`, MySQL `3306`): not reachable from this network — Stage 11.
 - Node-RED still runs as `pi` (needs its files in `/home/pi/.node-red` and the dashboard certificate).
-- The `clinic` dashboard user can press the breach Trigger/Clear buttons; `node-red-dashboard` 3.x has one
-  `httpNodeAuth` user only, so a separate view-only role would need Dashboard 2.0 or a proxy.
+- ~~The `clinic` dashboard user can press the breach buttons~~ — fixed by the 3-role login (5b).
+- The dashboard is plain HTTP (over Tailscale / LAN), so the session cookie is not marked `Secure`; HTTPS on 1880 would fix it.
+- Sessions are kept in memory: restarting Node-RED logs everyone out.
 - A fail2ban ban could not be demonstrated: remote SSH arrives over Tailscale SSH (not OpenSSH) and `127.0.0.1` is never banned.
 - If the Pi moves to another Wi-Fi, the LAN subnet in the ufw rules (`192.168.0.0/24`) must be updated (re-run `10b_harden.sh`).
 
 ## 7. Result
 
 - [x] `M5` gateway hardened: updates + automatic security updates, default-deny firewall that also covers Tailscale, SSH keys only, fail2ban, unused service off, services as sandboxed non-login users — lynis 61 → 67, open ports 5 → 3
-- [x] `M6` RBAC: Node-RED `admin` vs `clinic`, MQTT ACL per identity, separate OS users per service
+- [x] `M6` RBAC: Node-RED login page with 3 roles (`admin` / `soc` / `clinic`), hash-chained audit log, MQTT ACL per identity, separate OS users per service

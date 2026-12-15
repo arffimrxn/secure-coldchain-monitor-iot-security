@@ -38,3 +38,10 @@ node_modules/
 Thumbs.db
 .vscode/
 *.swp
+
+# Node-RED login (nodered_auth.js): real users, audit chains, runtime state
+auth-users.json
+audit.jsonl
+*_audit.jsonl
+updater_state.json
+flows_cred.json

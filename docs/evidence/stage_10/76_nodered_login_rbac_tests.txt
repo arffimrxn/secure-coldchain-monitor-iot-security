@@ -1,0 +1,42 @@
+== Stage 10 M6 upgrade: Node-RED login page + RBAC — from the laptop over Tailscale — 2026-12-16 00:50:00 ==
+
+---------- 76a NEGATIVE dashboard without login -> redirected to the login page
+302 -> http://100.71.50.103:1880/ui/login?next=%2Fui%2F
+
+---------- 76b POSITIVE login page served
+<title>Sign In · Vaccine Cold-Chain Monitor (Group 3)</title>
+action="/ui/login"
+name="csrf"
+
+---------- 76c NEGATIVE dashboard API without a session
+{"error":"Unauthorized","login":"/ui/login"}  (401)
+
+---------- 76d NEGATIVE live dashboard data (Socket.IO) without a session
+transport opened: 0{"sid":...
+join dashboard -> 44{"message":"Unauthorized"}
+
+---------- 76e NEGATIVE login POST without the CSRF token
+403
+
+---------- 76f NEGATIVE editor API without a token / wrong editor password
+/flows -> 401
+/auth/token wrong password -> 403
+
+---------- 76g old Stage 10 browser pop-up gone (no WWW-Authenticate: Basic)
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer realm="Vaccine Cold-Chain Monitor"
+
+---------- 76h audit log on the Pi (hash chain, last events)
+  "valid": true,
+  "count": 14,
+   dashboard_unauth_access | Unauthenticated GET /ui/ blocked from 100.83.218.5
+   dashboard_unauth_access | Unauthenticated GET /ui/api/me blocked from 100.83.218.5
+   socket_unauthorized | Rejected unauthenticated Socket.IO connection from 100.83.218.5
+   dashboard_login_csrf_fail | Rejected login POST with invalid/missing CSRF token from 100.83.218.5
+   dashboard_unauth_access | Unauthenticated GET /ui/api/me blocked from 100.83.218.5
+
+---------- services
+  nodered     active
+  mosquitto   active
+  bridge      active
+  logshipper  active
