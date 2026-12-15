@@ -1,0 +1,65 @@
+== 60 PKI: grp3 certificates (public parts only) — 2026-12-15 ==
+
+--- ca.crt
+  subject=O=grp3, CN=grp3 Cold-Chain Root CA
+  issuer=O=grp3, CN=grp3 Cold-Chain Root CA
+  notAfter=Dec  7 04:21:03 2036 GMT
+  CA:TRUE, pathlen:0
+            Public Key Algorithm: id-ecPublicKey
+
+--- server.crt
+  subject=CN=server, O=grp3
+  issuer=O=grp3, CN=grp3 Cold-Chain Root CA
+  notAfter=Mar 14 04:21:15 2029 GMT
+  CA:FALSE
+  TLS Web Server Authentication
+  DNS:gw.grp3.lab, DNS:localhost, IP Address:127.0.0.1, IP Address:100.71.50.103
+            Public Key Algorithm: id-ecPublicKey
+
+--- sensor01.crt
+  subject=CN=sensor01, O=grp3
+  issuer=O=grp3, CN=grp3 Cold-Chain Root CA
+  notAfter=Mar 14 04:21:15 2029 GMT
+  CA:FALSE
+  TLS Web Client Authentication
+            Public Key Algorithm: id-ecPublicKey
+
+--- sensor02.crt
+  subject=CN=sensor02, O=grp3
+  issuer=O=grp3, CN=grp3 Cold-Chain Root CA
+  notAfter=Mar 14 04:21:15 2029 GMT
+  CA:FALSE
+  TLS Web Client Authentication
+            Public Key Algorithm: id-ecPublicKey
+
+--- dashboard.crt
+  subject=CN=dashboard, O=grp3
+  issuer=O=grp3, CN=grp3 Cold-Chain Root CA
+  notAfter=Mar 14 04:21:15 2029 GMT
+  CA:FALSE
+  TLS Web Client Authentication
+            Public Key Algorithm: id-ecPublicKey
+
+--- bridge.crt
+  subject=CN=bridge, O=grp3
+  issuer=O=grp3, CN=grp3 Cold-Chain Root CA
+  notAfter=Mar 14 04:21:15 2029 GMT
+  CA:FALSE
+  TLS Web Client Authentication
+            Public Key Algorithm: id-ecPublicKey
+
+--- logshipper.crt
+  subject=CN=logshipper, O=grp3
+  issuer=O=grp3, CN=grp3 Cold-Chain Root CA
+  notAfter=Mar 14 04:21:16 2029 GMT
+  CA:FALSE
+  TLS Web Client Authentication
+            Public Key Algorithm: id-ecPublicKey
+
+--- chain check
+certs/server.crt: OK
+certs/sensor01.crt: OK
+certs/sensor02.crt: OK
+certs/dashboard.crt: OK
+certs/bridge.crt: OK
+certs/logshipper.crt: OK

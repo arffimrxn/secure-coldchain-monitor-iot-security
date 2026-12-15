@@ -104,11 +104,11 @@
     "id": "mqtt-broker-pi",
     "type": "mqtt-broker",
     "name": "Raspberry Pi 4 Mosquitto",
-    "broker": "localhost",
-    "port": "1883",
+    "broker": "gw.grp3.lab",
+    "port": "8883",
     "clientid": "nodered-dashboard",
     "autoConnect": true,
-    "usetls": false,
+    "usetls": true,
     "protocolVersion": "4",
     "keepalive": "60",
     "cleansession": true,
@@ -120,7 +120,22 @@
     "closePayload": "",
     "willTopic": "",
     "willQos": "0",
-    "willPayload": ""
+    "willPayload": "",
+    "tls": "tls-dashboard"
+  },
+  {
+    "id": "tls-dashboard",
+    "type": "tls-config",
+    "name": "grp3 mTLS (dashboard identity)",
+    "cert": "/home/pi/pki/dashboard.crt",
+    "key": "/home/pi/pki/dashboard.key",
+    "ca": "/home/pi/pki/ca.crt",
+    "certname": "",
+    "keyname": "",
+    "caname": "",
+    "servername": "gw.grp3.lab",
+    "verifyservercert": true,
+    "alpnprotocol": ""
   },
   {
     "id": "ui-tab-clinic",

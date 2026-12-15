@@ -6,8 +6,10 @@ import paho.mqtt.client as mqtt
 
 # Stage 7 baseline: plain HTTP to Mobius CSE (switched to HTTPS + certs in Stage 11)
 CSE = os.environ.get("MOBIUS_CSE", "http://192.168.0.12:7579/Mobius")
-MQTT_HOST = os.environ.get("MQTT_HOST", "localhost")
-MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883"))
+# Stage 9: mutual TLS to Mosquitto as identity "bridge" (ACL: read campus/+/telemetry only)
+MQTT_HOST = os.environ.get("MQTT_HOST", "gw.grp3.lab")
+MQTT_PORT = int(os.environ.get("MQTT_PORT", "8883"))
+PKI = os.environ.get("PKI_DIR", "/home/pi/pki")
 
 
 def post_cin(device, payload):
@@ -47,5 +49,7 @@ def on_message(client, userdata, msg):
 c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="bridge")
 c.on_connect = on_connect
 c.on_message = on_message
+if MQTT_PORT != 1883:  # 1883 = Stage 6 plaintext baseline only
+    c.tls_set(ca_certs=f"{PKI}/ca.crt", certfile=f"{PKI}/bridge.crt", keyfile=f"{PKI}/bridge.key")
 c.connect(MQTT_HOST, MQTT_PORT)
 c.loop_forever()

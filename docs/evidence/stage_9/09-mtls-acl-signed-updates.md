@@ -1,10 +1,9 @@
 # Stage 9 — PKI, Mutual TLS (`8883`), Topic ACLs & Signed Updates (`M1–M4`)
 
-> **Status: 🟡 IN PROGRESS — checklist.** Stage 9 is done by one person (no Person 1 / Person 2 split).
-> Laptop prep is done: PKI (9.1), signing key (9.4), `updater.py` + tests (9.7, `M4` ✅), firmware TLS code (9.5 code),
-> `logshipper.py` (Stage 12 Layer 2). The rest needs the Pi over Tailscale and the ESP32s on USB.
-> This file becomes the evidence write-up as each box is ticked. Results below are **expected** values until a test is run;
-> replace them with what you actually observed and add the screenshot.
+> **Status: 🟡 Pi side done (15 Dec 2026) — only the ESP32 flash (9.5) is left.** One-person team.
+> `M1`–`M4` are working on the gateway: every client that connects today (dashboard, bridge, logshipper and the
+> test identities `sensor01`/`sensor02`) uses its own certificate on `8883`; `1883` is closed.
+> The two ESP32s still run the 1883 firmware, so they stay **offline** until they are flashed with TLS.
 
 **Goal:** Remove plaintext MQTT (`1883`) and anonymous publishing: unique X.509 identity per device (`M1`),
 mutual TLS on `8883` (`M2`), per-device topic ACLs (`M3`), and ECDSA-signed config updates with
@@ -12,16 +11,14 @@ anti-rollback (`M4`).
 
 | Where | Task | Status |
 | :--- | :--- | :--- |
-| Laptop | 9.1 PKI — `bash gateway/make_pki.sh` → `~/grp3-pki/` (outside the repo) | ✅ done 10 Dec 2026 |
-| Laptop | 9.4 signing key — `gateway/updater/sign_config.sh` → `~/grp3-pki/signing/` | ✅ done |
-| Laptop | 9.7 `gateway/updater/updater.py` + tests `65_` | ✅ done |
-| Laptop | 9.5 firmware code (TLS when `BROKER_TLS_NAME` is defined) | ✅ code written, ⬜ compile + flash |
-| Pi | 9.2 Mosquitto `8883` + ACL, close `1883` · 9.3 `bridge.py` TLS · 9.6 Node-RED TLS | ⬜ |
-| Pi + ESP32 | Flash both nodes, tests `61_`–`64_` | ⬜ |
-
---- | :--- | :--- |
-| Tasks | 9.1 PKI · 9.2 close 1883 + ACL · 9.3 `bridge.py` TLS · 9.4 signing key | **9.5** firmware mTLS · **9.6** Node-RED mTLS · **9.7** signed update tests |
-| Evidence | `60_` certs | `61_`–`65_` |
+| Laptop | 9.1 PKI — `bash gateway/make_pki.sh` → `~/grp3-pki/` (outside the repo) | ✅ 10 Dec |
+| Laptop | 9.4 signing key — `gateway/updater/sign_config.sh` → `~/grp3-pki/signing/` | ✅ 10 Dec |
+| Laptop | 9.7 `gateway/updater/updater.py` + tests `65_` | ✅ 10 Dec |
+| Pi | 9.2 Mosquitto `8883` + ACL, `1883` closed — `gateway/pi-setup/09_mosquitto_mtls.sh` | ✅ 15 Dec |
+| Pi | 9.3 `bridge.py` on TLS as `bridge` | ✅ 15 Dec (Mobius itself not reachable — Stage 11) |
+| Pi | 9.6 Node-RED broker on TLS as `dashboard` | ✅ 15 Dec |
+| Pi | Tests `60_`, `62_`–`64_` | ✅ 15 Dec |
+| Laptop + ESP32 | 9.5 compile + flash both nodes, test `61_` with real nodes | ⬜ needs the ESP32s on the Pi's Wi-Fi |
 
 ---
 
@@ -39,18 +36,18 @@ anti-rollback (`M4`).
 - `ca/` — `ca.key` (**never leaves the laptop**), `ca.crt`, CRL database for the revocation drill (`M11`), `ca.crl`
 - `pi/` — copy to `~/pki` on the Pi (`scp -r pi/* pi@100.71.50.103:~/pki/`)
 - `esp32/sensor0X_tls.h` — paste into that node's git-ignored `secrets.h`
-- Evidence `60_`: `openssl x509 -in certs/server.crt -noout -subject -ext subjectAltName` (+ one client cert)
+- Evidence: [`60_pki_certs.txt`](60_pki_certs.txt) — subject, issuer, expiry, SAN and key usage of every certificate, all verify against `ca.crt` (public parts only).
 
 - [x] `.gitignore` covers `*.key`, `*.pem`, `*.csr`, `*.srl`, `*.crl`, `pki/`, `fw_sign.*` (except `fw_sign.pub`). Still check `git status` before every commit.
-- [ ] On the Pi: `/etc/hosts` contains `127.0.0.1 gw.grp3.lab` (Node-RED, `bridge.py`, `logshipper.py` connect by name).
-- [ ] Capture the **Before** side if not already done: Stage 6 `33_plaintext_mqtt.png` and `36_spoofed_publish.png`.
+- [x] On the Pi: `/etc/hosts` contains `127.0.0.1 gw.grp3.lab` (added by `09_mosquitto_mtls.sh`).
+- [x] **Before** side: Stage 6 [`33_plaintext_mqtt.png`](../stage_6/33_plaintext_mqtt.png) (readable JSON on 1883) and [`36_spoofed_publish.png`](../stage_6/36_spoofed_publish.png).
 
 ---
 
 ## 1. Task 9.5 — ESP32 firmware on `WiFiClientSecure` (`M1`, `M2`)
 
-Both `firmware/node1_fridge/node1_fridge.ino` and `firmware/node2_power/node2_power.ino` currently use
-`WiFiClient` + `PubSubClient` on `MQTT_PORT 1883`.
+Both sketches switch to `WiFiClientSecure` on `8883` when `secrets.h` defines `BROKER_TLS_NAME`;
+without it they stay on the Stage 6 plaintext `1883` baseline. The Pi's LAN IP is **`192.168.0.24`** (friend's Wi-Fi).
 
 - [ ] In each node's **git-ignored** `secrets.h` (template: `secrets.h.example`):
   - `MQTT_HOST` = the Pi's **LAN** IP (the ESP32 is not on Tailscale), `MQTT_PORT 8883`
@@ -77,35 +74,50 @@ server cert SAN (`DNS:gw.grp3.lab`), then that the right client cert/key pair is
 
 ---
 
-## 2. Task 9.6 — Node-RED dashboard on mTLS (`M2`)
+## 2. Broker (9.2), bridge (9.3) and dashboard (9.6) on the Pi ✅
 
-All MQTT nodes in `gateway/dashboard.json` (sensor01, sensor02, `secmon/#`, Publish cmd) share **one** broker
-config node, **Raspberry Pi 4 Mosquitto** — only that node changes.
+**Mosquitto** — `sudo bash gateway/pi-setup/09_mosquitto_mtls.sh` (backs up `/etc/mosquitto` first; `--undo` restores 1883):
+- `listener 8883`, `require_certificate true`, `use_identity_as_username true` (certificate CN = username),
+  `allow_anonymous false`, `crlfile ca.crl` (ready for the `M11` revocation drill), minimum TLS 1.2 (TLS 1.3 negotiated).
+- `stage6-plain.conf` renamed to `.disabled` → `1883` closed.
+- ACL (`/etc/mosquitto/acl.conf`, default deny):
 
-- [ ] In the editor, open the broker config node:
-  - Server `gw.grp3.lab`, Port `8883`, tick **Use TLS**
-  - New TLS config: upload `ca.crt` (CA), `dashboard.crt` (certificate), `dashboard.key` (private key);
-    tick **Verify server certificate**; Server Name `gw.grp3.lab`
-- [ ] Set `credentialSecret` in `~/.node-red/settings.js` (uploaded keys are stored in `flows_cred.json`,
-  encrypted with this secret; without it Node-RED uses a generated key). Keep the secret out of Git.
-- [ ] Deploy → all MQTT nodes show **connected**; telemetry, rules R1–R3 and the **Trigger / Clear breach** buttons still work.
-- [ ] Export the flow to `gateway/dashboard.json` and commit. Check the diff: the broker node now has
-  `port 8883` and a `tls` reference; **no certificate or key text** may appear in the file.
+| Identity | May write | May read |
+| :--- | :--- | :--- |
+| `sensor01` | `campus/sensor01/telemetry` | `campus/sensor01/cmd` |
+| `sensor02` | `campus/sensor02/telemetry` | `campus/sensor02/cmd` |
+| `dashboard` | `campus/sensor01/cmd` | `campus/+/telemetry`, `secmon/#` |
+| `bridge` | — | `campus/+/telemetry` |
+| `logshipper` | `secmon/gateway/alerts` | — |
+
+**bridge.py** — connects to `gw.grp3.lab:8883` with `~/pki/bridge.*` (defaults; `MQTT_PORT=1883` keeps the old baseline). Verified: `Connected to Mosquitto: Success` and telemetry received. Forwarding to Mobius is Stage 11 (Mobius PC not on this network).
+
+**Node-RED** — the single broker config node now uses `gw.grp3.lab:8883` with a `tls-config` node that points to
+`/home/pi/pki/dashboard.crt|key` and `ca.crt` **by file path** (Node-RED runs as `pi`), with server-certificate
+verification on. No key or certificate text is in `gateway/dashboard.json`, so `credentialSecret` is not needed for this
+(still planned for Stage 10). Log: `Connected to broker: nodered-dashboard@mqtts://gw.grp3.lab:8883`.
+
+**logshipper.py** (Stage 12 Layer 2) — connects as `logshipper` and turned the rejected handshakes of test 63 into
+`tls_handshake_fail` HIGH alerts on `secmon/gateway/alerts`. Mosquitto 2.0 only logs ACL denials (`Denied PUBLISH`) at
+debug level, which was left off to keep the log small, so test 64 is not forwarded — the client still gets `Not authorized`.
 
 ---
 
-## 3. Evidence tests (`61_` – `64_`)
+## 3. Evidence tests (`61_` – `64_`) — 15 Dec 2026
 
-Run on the Pi in `~/pki` (where the certs are). `S="-h gw.grp3.lab -p 8883 --cafile ca.crt"`.
+`bash gateway/pi-setup/09_tests.sh` on the Pi (no sudo) runs 61/63/64 and prints the broker log;
+output: [`63_64_mtls_acl_tests.txt`](63_64_mtls_acl_tests.txt). Capture: `sudo bash gateway/pi-setup/09_capture_tls.sh`.
 
-| # | Test | Type | Command | Expected | Result |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 61 | All identities connect on 8883 | Positive (`M1`, `M2`) | ESP32 Serial Monitors + `sudo journalctl -u mosquitto` / `mosquitto.log` | `sensor01`, `sensor02`, `bridge`, `dashboard` connected with their CN as username | ⬜ |
-| 62 | Traffic is encrypted | Positive (`M2`) | `sudo tcpdump -i wlan0 -w 62_tls_8883.pcapng port 8883` (Ctrl+C after ~30 s), open in Wireshark | TLS handshake + **Application Data** only, no readable JSON (compare `33_`) | ⬜ |
-| 63a | Plaintext port closed | Negative (`M2`) | `mosquitto_sub -h <PI_LAN_IP> -p 1883 -t '#' -W 5` | `Connection refused` | ⬜ |
-| 63b | TLS without client cert | Negative (`M2`) | `mosquitto_sub $S -t '#' -W 5` | TLS handshake / connection rejected | ⬜ |
-| 64 | Spoofed publish with another device's cert | Negative (`M3`) | `mosquitto_pub $S --cert sensor02.crt --key sensor02.key -V mqttv5 -q 1 -t campus/sensor01/telemetry -m '{"device":"sensor01","seq":1,"temp":99}'` | `Not authorized` (PUBACK 0x87); nothing appears on the dashboard; `Denied PUBLISH from sensor02` in the broker log (may need `log_type all`) | ⬜ |
-| 64b | Allowed publish for comparison | Positive (`M3`) | same with `--cert sensor01.crt --key sensor01.key` | Accepted; reading appears on the dashboard | ⬜ |
+| # | Test | Type | Expected | Result |
+| :--- | :--- | :--- | :--- | :--- |
+| 61 | Every identity connects on 8883 with its own certificate | Positive (`M1`, `M2`) | Broker log shows CN as username | ✅ `bridge`, `dashboard`, `logshipper`, `sensor01`, `sensor02` (sensors = test clients; ⬜ real ESP32s after flashing) |
+| 62 | Traffic is encrypted | Positive (`M2`) | TLS handshake + Application Data only | ✅ [`62_tls_8883.pcapng`](62_tls_8883.pcapng): 5 × `Client Hello (SNI=gw.grp3.lab)`, **TLS 1.3**, 0 readable MQTT packets, 0 frames with `sensor01`/`temp`/`campus` ([`62_tls_8883_analysis.txt`](62_tls_8883_analysis.txt)). Before: [`33_`](../stage_6/33_plaintext_mqtt.png) readable JSON |
+| 63a | Plaintext `1883` | Negative (`M2`) | Refused | ✅ `Error: Connection refused` on `192.168.0.24:1883`; from the laptop over Tailscale `1883 filtered`, `8883 open` |
+| 63b | TLS without a client certificate | Negative (`M2`) | Rejected | ✅ connection lost; broker: `peer did not return a certificate` |
+| 63c | Self-made certificate `CN=sensor01` from another CA | Negative (`M1`) | Rejected | ✅ connection lost; broker: `certificate verify failed` |
+| 64 | `sensor02` certificate publishes to `campus/sensor01/telemetry` | Negative (`M3`) | Not authorized, not delivered | ✅ `Publish 1 failed: Not authorized.`; the dashboard identity did not receive it. Before: [`36_`](../stage_6/36_spoofed_publish.png) spoof accepted |
+| 64b | `sensor01` publishes to its own topic | Positive (`M3`) | Delivered | ✅ received by `dashboard` |
+| 64c | `dashboard` identity publishes telemetry | Negative (`M3`) | Not authorized | ✅ `Publish 1 failed: Not authorized.` |
 
 **Stage 12 re-test after mTLS** (the 1883 commands in `stage_12` no longer work):
 R2 must be sent as `logshipper` (`--cert logshipper.crt --key logshipper.key -t secmon/gateway/alerts`) and the R3 flood as
@@ -131,22 +143,21 @@ R2 must be sent as `logshipper` (`--cert logshipper.crt --key logshipper.key -t 
 
 ## 5. 📸 Evidence
 
-| File | Shows | Owner | Status |
-| :--- | :--- | :--- | :--- |
-| `60_pki_certs.png` | `openssl x509 -noout -subject -ext subjectAltName` for server + client certs | — | ⬜ |
-| `61_mtls_nodes_connected.png` | All four identities authenticated on 8883 | — | ⬜ |
-| `62_wireshark_tls_8883.png` + `62_tls_8883.pcapng` | Encrypted Application Data (After; Before = `33_`) | — | ⬜ |
-| `63_neg_1883_closed_nocert.png` | 63a + 63b | — | ⬜ |
-| `64_neg_acl_spoof_denied.png` | 64 (+ 64b) — mitigates `36_spoofed_publish.png` | — | ⬜ |
-| `65_updater_m4.txt` (+ terminal screenshot `65_updater_m4.png`) | 65a – 65e | — | ✅ txt, ⬜ png |
+| File | Shows | Status |
+| :--- | :--- | :--- |
+| [`60_pki_certs.txt`](60_pki_certs.txt) | Every certificate: subject, issuer, SAN, key usage, chain check | ✅ |
+| [`63_64_mtls_acl_tests.txt`](63_64_mtls_acl_tests.txt) | Tests 61, 63a–c, 64a–c with broker log | ✅ |
+| [`62_tls_8883.pcapng`](62_tls_8883.pcapng) + [`62_tls_8883_analysis.txt`](62_tls_8883_analysis.txt) | Encrypted traffic (After; Before = `33_`) | ✅ (⬜ Wireshark screenshot `62_wireshark_tls_8883.png`) |
+| [`65_updater_m4.txt`](65_updater_m4.txt) | 65a – 65e | ✅ (⬜ terminal screenshot `65_updater_m4.png`) |
+| `61_esp32_mtls_serial.png` | Both ESP32 Serial Monitors on 8883 + dashboard ONLINE | ⬜ after flashing |
 
 ---
 
 ## 6. Result
 
-- [ ] `M1` unique X.509 identity per device and service
-- [ ] `M2` mutual TLS on 8883, 1883 closed
-- [ ] `M3` per-device topic ACLs enforced
+- [x] `M1` unique X.509 identity per device and service (7 certificates, CN = username)
+- [x] `M2` mutual TLS on 8883, 1883 closed (TLS 1.3, no plaintext in capture) — ESP32s still to be flashed
+- [x] `M3` per-device topic ACLs enforced (spoof and dashboard publish denied)
 - [x] `M4` signed updates with anti-rollback
 
 **Next:** Stage 10 — gateway & server hardening, RBAC (`M5`, `M6`).
