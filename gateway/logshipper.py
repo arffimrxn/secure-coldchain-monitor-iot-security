@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Stage 12 Layer 2 log source (M10 rule R2): gateway security events -> secmon/gateway/alerts.
+"""Stage 12 Layer 2 log source (M10 rule R2 / IAAA): gateway security events -> secmon/gateway/alerts.
 
-Follows the systemd journal of Mosquitto, SSH and fail2ban on the Raspberry Pi, turns security-relevant
-lines into small JSON alerts and publishes them over mutual TLS as identity `logshipper`:
+Follows the systemd journal of Mosquitto, SSH, fail2ban, and UFW on the Raspberry Pi, turns
+security-relevant lines (including connecting IP addresses, connection attempts, and configuration
+reloads) into small JSON alerts and publishes them over mutual TLS as identity `logshipper`:
 
-    {"layer":"gateway","rule":"ssh_failed_login","severity":"HIGH","msg":"...","ts":1733800000}
+    {"layer":"gateway","rule":"ssh_failed_login","severity":"HIGH","ip":"192.168.0.50","msg":"...","ts":1733800000}
 
 Runs on the Pi as the locked-down `logshipper.service` (user logshipper, groups adm + systemd-journal),
 installed by gateway/pi-setup/10b_harden.sh. Mosquitto needs `log_dest syslog` to log into the journal.
@@ -22,23 +23,43 @@ import time
 
 TOPIC = "secmon/gateway/alerts"
 
+# Extract first IPv4 (or bracketed/rhost IPv6) address from Mosquitto, SSH, or fail2ban log lines
+IP_RE = re.compile(
+    r"(?:from\s+|rhost=|Ban\s+|Unban\s+)(?:\[)?((?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:]{3,39})(?:\])?"
+    r"|\b((?:\d{1,3}\.){3}\d{1,3})\b"
+)
+
 # (rule, severity, regex) — first match wins. Severity: HIGH -> CRITICAL, MEDIUM -> WARN, LOW -> INFO on the SOC tab.
 RULES = [
-    ("acl_denied",        "HIGH",   re.compile(r"Denied (PUBLISH|SUBSCRIBE) .*from (\S+)", re.I)),
-    ("mqtt_auth_fail",    "HIGH",   re.compile(r"Client (\S+) disconnected, not authori[sz]ed", re.I)),
-    ("tls_handshake_fail", "HIGH",  re.compile(r"OpenSSL Error|certificate verify failed|tlsv1 alert|"
-                                               r"peer did not return a certificate|ssl/tls alert", re.I)),
-    ("ssh_failed_login",  "HIGH",   re.compile(r"Failed (password|publickey) for|Invalid user|"
-                                               r"Connection closed by authenticating user", re.I)),
-    ("fail2ban_ban",      "HIGH",   re.compile(r"fail2ban.*\bBan\b|\bBan \d+\.\d+\.\d+\.\d+", re.I)),
-    ("ssh_login",         "LOW",    re.compile(r"Accepted (publickey|password) for", re.I)),
-    ("mqtt_client_lost",  "MEDIUM", re.compile(r"Client (\S+) (?:closed its connection|has exceeded timeout)", re.I)),
+    ("acl_denied",              "HIGH",   re.compile(r"Denied (PUBLISH|SUBSCRIBE) .*from (\S+)", re.I)),
+    ("mqtt_auth_fail",          "HIGH",   re.compile(r"Client (\S+) disconnected, not authori[sz]ed", re.I)),
+    ("tls_handshake_fail",      "HIGH",   re.compile(r"OpenSSL Error|certificate verify failed|tlsv1 alert|"
+                                                     r"peer did not return a certificate|ssl/tls alert", re.I)),
+    ("ssh_failed_login",        "HIGH",   re.compile(r"Failed (password|publickey) for|Invalid user|"
+                                                     r"Connection closed by authenticating user", re.I)),
+    ("fail2ban_ban",            "HIGH",   re.compile(r"fail2ban.*\bBan\b|\bBan \d+\.\d+\.\d+\.\d+", re.I)),
+    ("firewall_config_change",  "HIGH",   re.compile(r"\bufw\b.*(?:allow|deny|delete|disable|reset|reload)", re.I)),
+    ("mosquitto_config_reload", "MEDIUM", re.compile(r"Reloading config\.|Config loaded from|Opening ipv[46] listen socket", re.I)),
+    ("mqtt_client_lost",        "MEDIUM", re.compile(r"Client (\S+) (?:closed its connection|has exceeded timeout)", re.I)),
+    ("mqtt_client_connect",     "LOW",    re.compile(r"New client connected from (\S+) as (\S+)", re.I)),
+    ("ssh_login",               "LOW",    re.compile(r"Accepted (publickey|password) for", re.I)),
 ]
 
 # Noise that matches the patterns above but is not an attack (e.g. a client that just lost power / was killed)
 IGNORE = re.compile(r"unexpected eof while reading", re.I)
 
 DEDUP_S = 5  # same rule+text within this window is sent once (stops log storms flooding the SOC feed)
+
+
+def extract_ip(line: str) -> str:
+    m = IP_RE.search(line)
+    if not m:
+        return ""
+    candidate = m.group(1) or m.group(2) or ""
+    # Strip trailing :port on IPv4:port tokens (e.g. 192.168.0.34:54321)
+    if candidate.count(":") == 1 and "." in candidate:
+        candidate = candidate.split(":", 1)[0]
+    return candidate[:64]
 
 
 def classify(line: str):
@@ -48,7 +69,17 @@ def classify(line: str):
     for rule, sev, rx in RULES:
         if rx.search(line):
             # keep only the message part, cap length; the dashboard also clips and strips newlines
-            return {"layer": "gateway", "rule": rule, "severity": sev, "msg": line[-200:], "ts": int(time.time())}
+            ev = {
+                "layer": "gateway",
+                "rule": rule,
+                "severity": sev,
+                "msg": line[-200:],
+                "ts": int(time.time()),
+            }
+            ip = extract_ip(line)
+            if ip:
+                ev["ip"] = ip
+            return ev
     return None
 
 
@@ -119,10 +150,10 @@ def main():
         return
 
     sh = Shipper(mqtt_publisher(a))
-    # one journal stream for all three: no log-file permissions, and log rotation cannot break it
+    # one journal stream for all four: no log-file permissions, and log rotation cannot break it
     sources = [
         ["journalctl", "-f", "-n0", "-o", "cat",
-         "-u", "mosquitto.service", "-u", "ssh.service", "-u", "fail2ban.service"],
+         "-u", "mosquitto.service", "-u", "ssh.service", "-u", "fail2ban.service", "-u", "ufw.service"],
     ]
     for cmd in sources:
         threading.Thread(target=follow, args=(cmd, sh), daemon=True).start()

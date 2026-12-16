@@ -339,7 +339,7 @@ function renderLoginPage({ csrfToken, errorMsg, lockoutSec, nextUrl, noticeMsg }
     --err: #ef4444;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
+  html, body { min-height: 100%; margin: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     background:
@@ -348,12 +348,13 @@ function renderLoginPage({ csrfToken, errorMsg, lockoutSec, nextUrl, noticeMsg }
       var(--bg);
     color: var(--text);
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     padding: 20px;
     line-height: 1.5;
+    overflow-y: auto;
   }
-  .shell { width: 100%; max-width: 420px; }
+  .shell { width: 100%; max-width: 420px; margin: auto; }
   .brand {
     display: flex;
     align-items: center;
