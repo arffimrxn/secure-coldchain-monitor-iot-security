@@ -3,6 +3,8 @@
 **Goal:** Upgrade the Stage 8 Node-RED dashboard so clinic staff can trust what they see: live sensor health, live door and power-cut timers, 24 h history, a saved event log with CSV export, and alert acknowledgement. MQTT topics and the remote command path from [`08-dashboards-cmd.md`](08-dashboards-cmd.md) are unchanged.
 
 > The **security alert rules** (R1/R2/R3, control `M10`) built on top of this dashboard are written up in Stage 12: [`../stage_12/12-soc-dashboard-m10.md`](../stage_12/12-soc-dashboard-m10.md).
+>
+> **Later version:** 60-30-10 colour system, system diagram, centre system-flow view and SOC threat map: [`08c-dashboard-colour-redesign.md`](08c-dashboard-colour-redesign.md).
 
 **Date tested:** 27 Nov 2026 · **Node-RED** 5.0.10 · **node-red-dashboard** 3.6.6 · **Flow:** [`gateway/dashboard.json`](../../../gateway/dashboard.json) · merged in PR #3 and PR #4
 
