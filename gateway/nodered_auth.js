@@ -322,206 +322,188 @@ function renderLoginPage({ csrfToken, errorMsg, lockoutSec, nextUrl, noticeMsg }
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Sign In · Vaccine Cold-Chain Monitor (Group 3)</title>
 <style>
+  /* Same 60-30-10 tokens as the dashboard: neutral 60, surfaces 30, blue accent 10; amber/red only for problems */
   :root {
-    --bg: #0b1120;
-    --surface: #0f172a;
-    --surface-2: #111827;
-    --border: #1e293b;
-    --border-focus: #38bdf8;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #0ea5e9;
-    --accent-hover: #0284c7;
-    --ok: #10b981;
-    --warn: #f59e0b;
-    --err: #ef4444;
+    --bg: #0F172A; --surface: #1E293B; --well: #162032; --line: #334155;
+    --text: #E2E8F0; --strong: #F8FAFC; --muted: #94A3B8; --faint: #64748B;
+    --accent: #0284C7; --accent-text: #38BDF8; --accent-fill: #0369A1; --accent-soft: rgba(2,132,199,.16);
+    --warn: #F59E0B; --crit: #EF4444; --crit-text: #FCA5A5; --crit-soft: rgba(239,68,68,.13);
+    --sans: Inter, "Segoe UI", Roboto, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", "SF Mono", Consolas, "Roboto Mono", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
   html, body { min-height: 100%; margin: 0; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background:
-      radial-gradient(640px 380px at 50% -10%, rgba(14,165,233,0.16), transparent 65%),
-      radial-gradient(480px 320px at 85% 110%, rgba(16,185,129,0.09), transparent 65%),
-      var(--bg);
-    color: var(--text);
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 20px;
-    line-height: 1.5;
-    overflow-y: auto;
+    font-family: var(--sans); color: var(--text); line-height: 1.5;
+    background: radial-gradient(720px 420px at 50% -12%, rgba(2,132,199,.14), transparent 70%), var(--bg);
+    min-height: 100vh; display: flex; padding: 24px 16px;
   }
-  .shell { width: 100%; max-width: 420px; margin: auto; }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 18px;
+  .shell { width: 100%; max-width: 880px; margin: auto; }
+  .panel {
+    display: grid; grid-template-columns: 1fr 1fr;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.45);
   }
-  .brand-mark {
-    width: 44px; height: 44px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgba(14,165,233,0.22), rgba(16,185,129,0.16));
-    border: 1px solid rgba(56,189,248,0.35);
-    display: grid; place-items: center;
-    flex: none;
-    color: #38bdf8;
-  }
-  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+
+  /* left: what this system is */
+  .intro { background: var(--well); border-right: 1px solid var(--line); padding: 28px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark { width: 44px; height: 44px; border-radius: 12px; flex: none; display: grid; place-items: center;
+    background: var(--accent-soft); border: 1px solid rgba(56,189,248,.35); color: var(--accent-text); }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; color: var(--strong); letter-spacing: -.01em; }
   .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 24px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
-  }
-  .card-title { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
-  .card-sub { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
-  .alert {
-    display: flex; align-items: flex-start; gap: 10px;
-    border-radius: 9px; padding: 10px 12px; font-size: 13px;
-    margin-bottom: 16px;
-  }
-  .alert-err { background: rgba(127,29,29,0.45); border: 1px solid rgba(239,68,68,0.55); color: #fecaca; }
-  .alert-ok  { background: rgba(6,78,59,0.45); border: 1px solid rgba(16,185,129,0.5); color: #a7f3d0; }
-  .field { margin-bottom: 15px; }
-  label {
-    display: block;
-    font-size: 12px;
-    font-weight: 600;
-    color: #cbd5e1;
-    margin-bottom: 6px;
-    letter-spacing: 0.02em;
-  }
+  .map { width: 100%; height: auto; display: block; }
+  .map .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+  .map .ic { fill: none; stroke: var(--accent-text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .map .lbl { fill: var(--muted); font: 600 9.5px var(--sans); letter-spacing: .5px; text-transform: uppercase; }
+  .map .link { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 5; animation: flow 1.2s linear infinite; }
+  .map .chip { fill: var(--bg); stroke: var(--line); }
+  .map .chip-t { fill: var(--text); font: 600 9px var(--mono); }
+  @keyframes flow { to { stroke-dashoffset: -20; } }
+  .feats { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .feats li { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--text); }
+  .feats li span { display: block; font-size: 12px; color: var(--muted); }
+  .feats svg { flex: none; margin-top: 2px; color: var(--accent-text); }
+
+  /* right: the form */
+  .form-side { padding: 32px 30px; }
+  .card-title { margin: 0 0 4px; font-size: 20px; font-weight: 700; color: var(--strong); }
+  .card-sub { margin: 0 0 22px; font-size: 13px; color: var(--muted); }
+  .alert { display: flex; align-items: flex-start; gap: 10px; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 18px; }
+  .alert svg { flex: none; margin-top: 2px; }
+  .alert-err { background: var(--crit-soft); border: 1px solid rgba(239,68,68,.55); color: var(--crit-text); }
+  .alert-ok { background: var(--accent-soft); border: 1px solid rgba(56,189,248,.45); color: #BAE6FD; }
+  .field { margin-bottom: 16px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 6px; letter-spacing: .02em; }
   .input-wrap { position: relative; }
+  .input-wrap > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
   input[type="text"], input[type="password"] {
-    width: 100%;
-    background: var(--surface-2);
-    border: 1px solid #334155;
-    border-radius: 9px;
-    color: var(--text);
-    font-size: 14px;
-    padding: 10px 12px;
-    outline: none;
+    width: 100%; background: var(--well); border: 1px solid var(--line); border-radius: 10px;
+    color: var(--strong); font: 14px var(--sans); padding: 11px 12px 11px 38px; outline: none;
     transition: border-color .15s, box-shadow .15s;
   }
-  input[type="password"] { padding-right: 44px; }
-  input:focus-visible {
-    border-color: var(--border-focus);
-    box-shadow: 0 0 0 3px rgba(56,189,248,0.2);
-  }
-  .pw-toggle {
-    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-    background: transparent; border: none; color: var(--muted);
-    cursor: pointer; padding: 6px 8px; border-radius: 6px;
-    font-size: 12px; font-weight: 600;
-  }
-  .pw-toggle:hover { color: var(--text); background: rgba(148,163,184,0.12); }
-  .pw-toggle:focus-visible { outline: 2px solid var(--border-focus); }
-  .caps-hint {
-    display: none; font-size: 11px; color: var(--warn); margin-top: 5px;
-  }
-  .btn {
-    width: 100%;
-    border: none;
-    border-radius: 9px;
-    background: var(--accent);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 700;
-    padding: 11px 16px;
-    cursor: pointer;
-    margin-top: 4px;
-    transition: background .15s, transform .08s;
-  }
-  .btn:hover:not(:disabled) { background: var(--accent-hover); }
+  input::placeholder { color: var(--faint); }
+  #password { padding-right: 62px; }
+  input:hover { border-color: #475569; }
+  input:focus-visible { border-color: var(--accent-text); box-shadow: 0 0 0 3px rgba(56,189,248,.2); }
+  .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: 0;
+    color: var(--muted); cursor: pointer; padding: 6px 9px; border-radius: 7px; font: 600 12px var(--sans); }
+  .pw-toggle:hover { color: var(--strong); background: rgba(148,163,184,.12); }
+  .pw-toggle:focus-visible { outline: 2px solid var(--accent-text); }
+  .caps-hint { display: none; font-size: 12px; color: var(--warn); margin-top: 6px; }
+  .btn { width: 100%; border: 0; border-radius: 10px; background: var(--accent-fill); color: #fff; font: 700 14px var(--sans);
+    padding: 12px 16px; cursor: pointer; margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s, transform .08s; }
+  .btn:hover:not(:disabled) { background: #075985; }
   .btn:active:not(:disabled) { transform: translateY(1px); }
-  .btn:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
-  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .roles {
-    display: flex; flex-wrap: wrap; gap: 6px;
-    margin-top: 16px; padding-top: 14px;
-    border-top: 1px solid var(--border);
+  .btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .btn:disabled { background: var(--well); color: var(--muted); border: 1px solid var(--line); cursor: not-allowed; }
+  .roles { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .roles-t { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--well); color: var(--text); border: 1px solid var(--line); }
+  .notice { margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .notice b { color: var(--text); }
+  .footer { margin-top: 14px; text-align: center; font-size: 11px; color: var(--faint); }
+
+  @media (max-width: 760px) {
+    .panel { grid-template-columns: 1fr; }
+    .intro { border-right: 0; border-bottom: 1px solid var(--line); padding: 20px; gap: 16px; }
+    .feats { display: none; }
+    .form-side { padding: 24px 20px; }
   }
-  .pill {
-    font-size: 11px; font-weight: 600;
-    padding: 3px 8px; border-radius: 999px;
-    background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
-  }
-  .notice {
-    margin-top: 14px;
-    padding: 10px 12px;
-    border-radius: 9px;
-    background: rgba(15,23,42,0.75);
-    border: 1px solid var(--border);
-    font-size: 11.5px;
-    color: var(--muted);
-  }
-  .notice b { color: #cbd5e1; }
-  .footer {
-    margin-top: 14px;
-    text-align: center;
-    font-size: 11px;
-    color: #64748b;
-  }
+  @media (prefers-reduced-motion: reduce) { .map .link { animation: none; } }
 </style>
 </head>
 <body>
   <main class="shell">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          <path d="M9 12l2 2 4-4"/>
-        </svg>
-      </div>
-      <div>
-        <h1>Vaccine Cold-Chain Monitor</h1>
-        <p>Group 3 · MTSFB IoT SSP Secured Gateway</p>
-      </div>
-    </div>
-
-    <section class="card" aria-labelledby="loginHeading">
-      <h2 id="loginHeading" class="card-title">Operator Sign In</h2>
-      <p class="card-sub">Role-based access to Clinic Fridge Monitoring &amp; Security Ops (SOC)</p>
-
-      ${noticeBlock}
-      ${errBlock}
-
-      <form method="POST" action="/ui/login" autocomplete="on" id="loginForm">
-        <input type="hidden" name="csrf" value="${escapeHtml(csrfToken)}">
-        <input type="hidden" name="next" value="${escapeHtml(safeNext)}">
-
-        <div class="field">
-          <label for="username">Username</label>
-          <input id="username" name="username" type="text" required autofocus
-                 autocomplete="username" spellcheck="false" autocapitalize="none"
-                 maxlength="48" placeholder="Enter your assigned operator ID">
-        </div>
-
-        <div class="field">
-          <label for="password">Password</label>
-          <div class="input-wrap">
-            <input id="password" name="password" type="password" required
-                   autocomplete="current-password" maxlength="128" placeholder="Enter your password">
-            <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">Show</button>
+    <section class="panel" aria-labelledby="loginHeading">
+      <div class="intro">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>
+            </svg>
           </div>
-          <div id="capsHint" class="caps-hint" role="status">Caps Lock is on</div>
+          <div>
+            <h1>Vaccine Cold-Chain Monitor</h1>
+            <p>Group 3 · MTSFB IoT SSP Secured Gateway</p>
+          </div>
         </div>
 
-        <button type="submit" class="btn" id="submitBtn" ${lockoutSec > 0 ? "disabled" : ""}>
-          ${lockoutSec > 0 ? `Locked (${lockoutSec}s)` : "Sign In"}
-        </button>
-      </form>
+        <svg class="map" viewBox="0 0 320 112" role="img" aria-label="Fridge and power sensors send data over MQTTS with mutual TLS to the Pi gateway, which serves this dashboard">
+          <path class="link" d="M66 44 H122"/><path class="link" d="M198 44 H254"/>
+          <rect class="box" x="10" y="12" width="56" height="64" rx="10"/>
+          <g class="ic" transform="translate(26,22)"><rect x="2" y="1" width="20" height="26" rx="3"/><path d="M2 11h20M6 5v3M6 15v5"/></g>
+          <text class="lbl" x="38" y="96" text-anchor="middle">Sensors</text>
+          <rect class="box" x="122" y="12" width="76" height="64" rx="10"/>
+          <g class="ic" transform="translate(146,22)"><rect x="1" y="3" width="26" height="20" rx="3"/><path d="M7 8h6v6H7zM17 8h5M17 12h5M17 16h3M5 0v3M11 0v3M17 0v3M23 0v3"/></g>
+          <text class="lbl" x="160" y="96" text-anchor="middle">Pi gateway</text>
+          <rect class="box" x="254" y="12" width="56" height="64" rx="10"/>
+          <g class="ic" transform="translate(270,24)"><rect x="0" y="1" width="24" height="16" rx="2"/><path d="M8 23h8M12 17v6M4 12l5-4 4 3 7-6"/></g>
+          <text class="lbl" x="282" y="96" text-anchor="middle">Dashboard</text>
+          <rect class="chip" x="72" y="50" width="44" height="16" rx="8"/><text class="chip-t" x="94" y="61" text-anchor="middle">mTLS</text>
+          <rect class="chip" x="204" y="50" width="44" height="16" rx="8"/><text class="chip-t" x="226" y="61" text-anchor="middle">RBAC</text>
+        </svg>
 
-      <div class="roles" aria-label="Supported RBAC roles">
-        <span class="pill">RBAC · Admin</span>
-        <span class="pill">SOC Operator</span>
-        <span class="pill">Clinic Staff (Read-Only)</span>
+        <ul class="feats">
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg>
+            <div>Live fridge and power status<span>Temperature, door and mains from both ESP32 nodes</span></div></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <div>R1–R4 threat detection<span>Device, gateway, anomaly and access rules</span></div></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            <div>Tamper-evident audit log<span>Hash-chained record of sign-ins and commands</span></div></li>
+        </ul>
+      </div>
+
+      <div class="form-side">
+        <h2 id="loginHeading" class="card-title">Operator sign in</h2>
+        <p class="card-sub">Role-based access to Clinic Fridge Monitoring &amp; Security Ops (SOC)</p>
+
+        ${noticeBlock}
+        ${errBlock}
+
+        <form method="POST" action="/ui/login" autocomplete="on" id="loginForm">
+          <input type="hidden" name="csrf" value="${escapeHtml(csrfToken)}">
+          <input type="hidden" name="next" value="${escapeHtml(safeNext)}">
+
+          <div class="field">
+            <label for="username">Username</label>
+            <div class="input-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <input id="username" name="username" type="text" required autofocus
+                     autocomplete="username" spellcheck="false" autocapitalize="none"
+                     maxlength="48" placeholder="Enter your assigned operator ID">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <input id="password" name="password" type="password" required
+                     autocomplete="current-password" maxlength="128" placeholder="Enter your password">
+              <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">Show</button>
+            </div>
+            <div id="capsHint" class="caps-hint" role="status">Caps Lock is on</div>
+          </div>
+
+          <button type="submit" class="btn" id="submitBtn" ${lockoutSec > 0 ? "disabled" : ""}>
+            ${lockoutSec > 0 ? `Locked (${lockoutSec}s)` : "Sign In"}
+          </button>
+        </form>
+
+        <div class="roles" aria-label="Supported RBAC roles">
+          <div class="roles-t">Access by role</div>
+          <div class="pills">
+            <span class="pill">RBAC · Admin</span>
+            <span class="pill">SOC Operator</span>
+            <span class="pill">Clinic Staff (Read-Only)</span>
+          </div>
+        </div>
       </div>
     </section>
 
