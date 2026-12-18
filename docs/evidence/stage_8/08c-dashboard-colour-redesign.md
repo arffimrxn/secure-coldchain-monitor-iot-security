@@ -134,7 +134,7 @@ Same colour system:
 | Charts | Stock `ui_chart` (0–40 °C, line looked flat) | Custom SVG: auto-zoom, safe band, limit lines, line red outside the limits |
 | Power | 0/1 line chart | On/cut timeline and off-time bars for 15 min, 1 h or 24 h |
 | SOC | Two stock buttons, plain list | RBAC-aware buttons, donut, rule cards, threat overview, filterable log with audit badge |
-| Pop-ups | RBAC toast only | **Critical alert toast** on every tab, limited to one per 20 s ("+N more") |
+| Pop-ups | RBAC toast only | **Critical alert toast** on every tab, limited to one per 20 s ("+N more"); an over-temperature alarm is now logged as CRITICAL, so it pops up too (the door alarm stays an amber warning) |
 | Login page | Navy card with green glow, its own colours | Same 60-30-10 tokens as the dashboard: two-column panel (system picture and features on the left, form on the right), icons in the fields, blue "signed out" notice, red error, grey locked button with countdown; stacks on a phone |
 | Scrollbars | Default grey bars with arrows on the page and on card edges (summary bar, threat overview) | One slim blue rounded style everywhere, no arrow buttons; a bar appears only where content really scrolls (page, security log, diagram on a phone) |
 
@@ -193,6 +193,7 @@ The server still decides every command. The lock icon is only a hint: a clinic p
 | D16 | Login page, 1280 × 800 (`58d`) and after sign-out | Two-column panel in the dashboard colours; "You have been signed out safely." in blue; correct admin login lands on the dashboard | ✅ |
 | D17 | Wrong password, then 5 failures (`58e`) | HTTP 401 with red "Invalid username or password."; 5th failure gives HTTP 429, "Too many failed attempts. Locked for 60 seconds." and a disabled "Locked (58s)" button counting down | ✅ |
 | D18 | Login page on a 375 × 812 phone (`58f`) | Panel stacks (brand and diagram on top, form below), feature list hidden, no sideways scroll (page width 375 px) | ✅ |
+| D19 | Over-temperature only (no power cut, no attack), signed in as `clinic` | Red pop-up "CRITICAL · Alarm — sensor01: Alarm activated: TEMP …" on the clinic screen; door alarm alone gives no pop-up | ✅ |
 
 ---
 
