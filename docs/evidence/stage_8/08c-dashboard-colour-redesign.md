@@ -135,6 +135,7 @@ Same colour system:
 | Power | 0/1 line chart | On/cut timeline and off-time bars for 15 min, 1 h or 24 h |
 | SOC | Two stock buttons, plain list | RBAC-aware buttons, donut, rule cards, threat overview, filterable log with audit badge |
 | Pop-ups | RBAC toast only | **Critical alert toast** on every tab, limited to one per 20 s ("+N more") |
+| Login page | Navy card with green glow, its own colours | Same 60-30-10 tokens as the dashboard: two-column panel (system picture and features on the left, form on the right), icons in the fields, blue "signed out" notice, red error, grey locked button with countdown; stacks on a phone |
 | Scrollbars | Default grey bars with arrows on the page and on card edges (summary bar, threat overview) | One slim blue rounded style everywhere, no arrow buttons; a bar appears only where content really scrolls (page, security log, diagram on a phone) |
 
 **Unchanged:**
@@ -142,7 +143,7 @@ Same colour system:
 - MQTT topics, ACL, broker/TLS configuration.
 - R1–R4 detection logic, RBAC Command Guard, Event Log RBAC (ACK / export).
 - CSV export and its formula-injection guard.
-- The login module.
+- The login module logic: sessions, scrypt hashes, CSRF token, lockout (5 failures → 60 s), audit log. Only the HTML and CSS of the login page (`renderLoginPage` in `gateway/nodered_auth.js`) changed; every form field name and id is the same.
 
 The server still decides every command. The lock icon is only a hint: a clinic press is still blocked and logged (test D6).
 
@@ -189,6 +190,9 @@ The server still decides every command. The lock icon is only a hint: a clinic p
 | D13 | SOC map as admin (`59a`) | Top 3 hostile IPs with counts and red lines into the gateway shield; R1–R4 counts match the rule cards | ✅ |
 | D14 | SOC map at 1024 px and on a phone | 1024 px: map shrinks to the screen, no sideways page scroll, other SOC groups below it. Phone: page 375 px wide, diagram scrolls sideways inside its card | ✅ |
 | D15 | Scrollbars at 1280, 1024 and 375 px, both tabs | Only the page, the security log and (phone) the diagram scroll, all with the slim blue bar. Summary bar and threat overview never scroll: all 6 IPs fit at 1280 px, 2 IPs on a phone; phone summary tiles wrap into two columns | ✅ |
+| D16 | Login page, 1280 × 800 (`58d`) and after sign-out | Two-column panel in the dashboard colours; "You have been signed out safely." in blue; correct admin login lands on the dashboard | ✅ |
+| D17 | Wrong password, then 5 failures (`58e`) | HTTP 401 with red "Invalid username or password."; 5th failure gives HTTP 429, "Too many failed attempts. Locked for 60 seconds." and a disabled "Locked (58s)" button counting down | ✅ |
+| D18 | Login page on a 375 × 812 phone (`58f`) | Panel stacks (brand and diagram on top, form below), feature list hidden, no sideways scroll (page width 375 px) | ✅ |
 
 ---
 
@@ -199,6 +203,9 @@ The server still decides every command. The lock icon is only a hint: a clinic p
 | [`58a_redesign_clinic_safe.png`](58a_redesign_clinic_safe.png) | Clinic tab, everything normal: system diagram on top, live system flow below (admin session) |
 | [`58b_redesign_clinic_alarms.png`](58b_redesign_clinic_alarms.png) | Over-temperature + door open + power cut at once: diagram and hero both show it, CRITICAL status with "Also: Power cut" |
 | [`58c_redesign_mobile.png`](58c_redesign_mobile.png) | Phone layout: summary tiles wrap into two columns, diagram scrolls sideways inside its card, cards stack |
+| [`58d_login_desktop.png`](58d_login_desktop.png) | Login page on a laptop: system picture and features on the left, sign-in form on the right |
+| [`58e_login_wrong_password.png`](58e_login_wrong_password.png) | Login page after a wrong password (red error) |
+| [`58f_login_mobile.png`](58f_login_mobile.png) | Login page on a phone after signing out (blue notice) |
 | [`59a_redesign_soc_admin.png`](59a_redesign_soc_admin.png) | SOC tab as admin: system & threat map (top 3 hostile IPs, R1–R4 counts), alarm control, threat overview |
 | [`59b_redesign_soc_clinic_rbac.png`](59b_redesign_soc_clinic_rbac.png) | SOC tab as clinic: locked buttons and "RBAC Denied" pop-up after pressing Trigger breach (denial logged as R4) |
 
@@ -209,18 +216,20 @@ The server still decides every command. The lock icon is only a hint: a clinic p
 1. Copy the new flow from the laptop:
 
    ```bash
-   scp gateway/dashboard.json pi@100.71.50.103:/home/pi/
+   scp gateway/dashboard.json gateway/nodered_auth.js pi@100.71.50.103:/home/pi/
    ```
 
 2. On the Pi:
 
    ```bash
    cp ~/.node-red/flows.json ~/.node-red/flows.json.bak-redesign
+   cp ~/.node-red/nodered_auth.js ~/.node-red/nodered_auth.js.bak-redesign
    sudo systemctl stop nodered
    install -m 644 ~/dashboard.json ~/.node-red/flows.json
+   install -m 644 ~/nodered_auth.js ~/.node-red/nodered_auth.js
    sudo systemctl start nodered
    ```
 
 3. Check it: log in at `/ui/login`, then retake screenshots `58a`–`59b` with real sensor data.
 
-To roll back, copy `flows.json.bak-redesign` back and restart.
+To roll back, copy `flows.json.bak-redesign` and `nodered_auth.js.bak-redesign` back and restart.
