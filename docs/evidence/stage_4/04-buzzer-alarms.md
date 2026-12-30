@@ -86,6 +86,7 @@ screenshots.
 | `16_serial_temp_alarm.png` | Over-temperature countdown, alarm and recovery |
 | `17_serial_breach.png` | Breach taking priority, then `clear` |
 | `18_serial_no_false_alarm.png` | Negative test: no false alarms |
+| `19_node1_alarms_demo.mp4` | Video of Node 1: door left open, over-temperature and `breach` alarms sounding ([watch](19_node1_alarms_demo.mp4)) |
 
 ![Start-up](14_serial_startup.png)
 
