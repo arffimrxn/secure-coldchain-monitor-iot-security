@@ -1,7 +1,7 @@
 # Stage 10 — Gateway Hardening & RBAC (`M5`, `M6`)
 
 > **Status: ✅ Raspberry Pi done (15 Dec 2026).** One-person team. Not covered here: the Windows Mobius/MySQL server
-> (`74_`) — it is not on this network (Stage 11).
+> (`74_`) — see [Stage 11](../stage_11/11-mobius-security.md).
 
 **Goal:** Reduce the Raspberry Pi's attack surface (updates, firewall, SSH, `fail2ban`, least-privilege services)
 and require login for Node-RED, proven with before/after scans.
@@ -144,7 +144,7 @@ and a CRITICAL R4 `RBAC denied … attempted 'breach' on campus/sensor01/cmd` ro
 
 ## 6. Limitations
 
-- **Windows Mobius/MySQL server** (`74_`, firewall `Mobius-7579-Gateway-Only`, MySQL `3306`): not reachable from this network — Stage 11.
+- **Windows Mobius/MySQL server** (`74_`, firewall `Mobius-7579-Gateway-Only`, MySQL `3306`): done in [Stage 11](../stage_11/11-mobius-security.md).
 - Node-RED still runs as `pi` (needs its files in `/home/pi/.node-red` and the dashboard certificate).
 - ~~The `clinic` dashboard user can press the breach buttons~~ — fixed by the 3-role login (5b).
 - The dashboard is plain HTTP (over Tailscale / LAN), so the session cookie is not marked `Secure`; HTTPS on 1880 would fix it.

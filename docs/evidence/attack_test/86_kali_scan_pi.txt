@@ -1,0 +1,13 @@
+Test 86 - scan of all 65,535 ports of the Pi from Kali Linux, 28 December 2026
+Typed out from the screenshot. The screenshot is not uploaded because a private chat shows through it. MAC address hidden.
+
+$ sudo nmap -Pn -sS -sV -p- -T4 --min-rate 1000 172.20.10.13 -oN kali_scan_pi.txt
+Starting Nmap 7.993 ( https://nmap.org ) at 2026-12-28 09:23 -0500
+Nmap scan report for gw.grp3.lab (172.20.10.13)
+Host is up (0.058s latency).
+Not shown: 65534 filtered tcp ports (no-response)
+PORT     STATE SERVICE         VERSION
+8883/tcp open  ssl/secure-mqtt?
+MAC Address: (hidden) (Raspberry Pi Trading)
+
+Nmap done: 1 IP address (1 host up) scanned in 139.89 seconds

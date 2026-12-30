@@ -1,0 +1,59 @@
+Test 61 - real ESP32 nodes connect with mutual TLS on 8883
+Pi 172.20.10.13 (demo hotspot). MAC address hidden. No passwords or keys.
+
+Checked at: 2026-12-23 15:29:11 +0800
+
+[Broker log, sensors only]
+2026-12-23 15:21:48: New connection from 172.20.10.5:56154 on port 8883.
+2026-12-23 15:21:50: New client connected from 172.20.10.5:56154 as sensor01 (p2, c1, k15, u'sensor01').
+2026-12-23 15:24:46: Client sensor01 has exceeded timeout, disconnecting.
+2026-12-23 15:26:08: New connection from 172.20.10.7:63566 on port 8883.
+2026-12-23 15:26:09: New client connected from 172.20.10.7:63566 as sensor02 (p2, c1, k15, u'sensor02').
+2026-12-23 15:27:21: New connection from 172.20.10.5:55214 on port 8883.
+2026-12-23 15:27:22: New client connected from 172.20.10.5:55214 as sensor01 (p2, c1, k15, u'sensor01').
+2026-12-23 15:28:34: New connection from 172.20.10.5:64300 on port 8883.
+2026-12-23 15:28:37: Client sensor01 already connected, closing old connection.
+2026-12-23 15:28:37: New client connected from 172.20.10.5:64300 as sensor01 (p2, c1, k15, u'sensor01').
+
+[Open connections to 8883 from the hotspot]
+0      0      172.20.10.13:8883 172.20.10.5:64300
+0      0      172.20.10.13:8883 172.20.10.7:63566
+
+[Plaintext 1883 listeners]
+0
+
+[Bridge received data from both, but could not store it in Mobius]
+2026-12-23T15:29:10+08:00 raspberrypi python3[1350]: sensor01 ERROR: HTTPConnectionPool(host='192.168.0.12', port=7579): Max retries exceeded with url: /Mobius/sensor01/telemetry (Caused by ConnectTim
+2026-12-23T15:29:05+08:00 raspberrypi python3[1350]: sensor02 ERROR: HTTPConnectionPool(host='192.168.0.12', port=7579): Max retries exceeded with url: /Mobius/sensor02/telemetry (Caused by ConnectTim
+
+[Node 1 serial, captured on the Pi 15:28 after one restart]
+rst:0x1 (POWERON_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+MQTT target: 172.20.10.13:8883 -> pub campus/sensor01/telemetry | sub campus/sensor01/cmd
+Temperature: 23.25 C (over 10.0 C for 0 s) | door OPEN for 2 s | alarm: NONE
+>>> Wi-Fi connected, IP: 172.20.10.5
+Temperature: 23.25 C (over 10.0 C for 2 s) | door OPEN for 4 s | alarm: NONE
+>>> Waiting for NTP time before TLS...
+Temperature: 23.25 C (over 10.0 C for 4 s) | door OPEN for 6 s | alarm: NONE
+Temperature: 23.25 C (over 10.0 C for 6 s) | door OPEN for 8 s | alarm: NONE
+>>> TLS 172.20.10.13:8883, verify gw.grp3.lab... OK
+>>> Connecting MQTT 172.20.10.13:8883 as sensor01... OK
+>>> Subscribed to campus/sensor01/cmd
+Temperature: 23.25 C (over 10.0 C for 10 s) | door OPEN for 13 s | alarm: NONE
+>>> ALARM NONE -> OVER-TEMPERATURE
+Temperature: 23.19 C (over 10.0 C for 11 s) | door OPEN for 14 s | alarm: OVER-TEMPERATURE
+Temperature: 23.19 C (over 10.0 C for 13 s) | door OPEN for 16 s | alarm: OVER-TEMPERATURE
+Temperature: 23.19 C (over 10.0 C for 15 s) | door OPEN for 18 s | alarm: OVER-TEMPERATURE
+
+[Result]
+PASS  sensor01 and sensor02 are connected on 8883, each with its own certificate (CN used as username).
+PASS  Node 1 verified the broker as gw.grp3.lab before sending data.
+PASS  Port 1883 is closed.
+
+[Notes]
+- 15:24:46: sensor01 dropped (timeout) and reconnected at 15:27:22. Cause not confirmed.
+- 15:28:34: sensor01 reconnected because it was restarted on purpose for this capture.
+- 15:12:11 (not shown): connection without a certificate from the test laptop, rejected by the broker.
+- Node 1 is not running the firmware in the repo: it does not print "trying network", and its
+  over-temperature limit is 10.0 C (repo: 28.0 demo / 8.0 real).
+- Mobius (192.168.0.12:7579) cannot be reached from the hotspot, so data is not stored in MySQL.
+- Node 2's serial output was not captured. Dashboard with both nodes ONLINE: 61_dashboard_nodes_online.png.

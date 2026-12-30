@@ -1,0 +1,15 @@
+Target https://mobius.grp3.lab:7579   2026-12-28T13:46:16.976Z
+PASS P1 Csensor01 creates in its own container    HTTP 201  RSC 2001  (expected 2001)
+PASS P2 Cdashboard reads latest sensor01          HTTP 200  RSC 2000  (expected 2000)
+PASS P3 Cdashboard reads latest sensor02          HTTP 200  RSC 2000  (expected 2000)
+PASS P4 Cdashboard discovers readings             HTTP 200  RSC 2000  (expected 2000)
+PASS N1 Cfakehacker reads latest                  HTTP 403  RSC 4103  (expected 4103)
+PASS N2 Cfakehacker creates a reading             HTTP 403  RSC 4103  (expected 4103)
+PASS N3 Cfakehacker discovers all containers      HTTP 403  RSC 4103  (expected 4103)
+PASS N4 Csensor02 reads sensor01                  HTTP 403  RSC 4103  (expected 4103)
+PASS N5 Csensor02 creates in sensor01             HTTP 403  RSC 4103  (expected 4103)
+PASS N6 Cdashboard creates a reading              HTTP 403  RSC 4103  (expected 4103)
+PASS N7 Cdashboard deletes a container            HTTP 403  RSC 4103  (expected 4103)
+PASS N8 Csensor01 changes its own ACP             HTTP 403  RSC 4103  (expected 4103)
+
+12/12 passed

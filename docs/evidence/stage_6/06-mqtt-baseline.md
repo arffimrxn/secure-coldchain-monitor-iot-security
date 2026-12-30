@@ -47,7 +47,7 @@ Both sketches (`firmware/node1_fridge/node1_fridge.ino` and `firmware/node2_powe
 | 1 | `mosquitto_sub -h 192.168.0.24 -p 1883 -t 'campus/#' -v` | Positive | JSON telemetry from both `sensor01` and `sensor02` every 5 s | ✅ Both nodes published continuously with incrementing `seq` and epoch `ts` |
 | 2 | Open cooler lid (`sensor01`) / toggle mains (`sensor02`) | Positive | Immediate event message without waiting for 5 s tick | ✅ `"door":"open"` published immediately (`ts: 1795164077`), escalating to `"alarm":"DOOR"` at `door_open_s: 15` |
 | 3 | Capture port 1883 traffic (`tcpdump` + Wireshark) | Baseline ("before") | Readable JSON payloads on port 1883 | ✅ Wireshark showed cleartext topic and JSON body in `Publish Message` frames |
-| 4 | Disconnect network while triggering local alarms on Node 1 | Negative | Local buzzer patterns and red LED continue operating | ✅ Node 1 sounded local alarm patterns autonomously offline |
+| 4 | Disconnect network while triggering local alarms on Node 1 | Negative | Local buzzer patterns and red LED continue operating | ✅ Node 1 sounded local alarm patterns autonomously offline. No video was kept of this test; the Stage 4 and 5 alarm tests ran before Wi-Fi was added, so they also show alarms without a network |
 | 5 | Unplug Node 2 USB power completely | Negative (SR-14) | Broker publishes LWT `"offline"` within ~1.5 × keepalive (~23 s) | ✅ Broker published `{"device":"sensor02","status":"offline"}` while `sensor01` kept publishing |
 | 6 | Spoofed `mosquitto_pub` to `campus/sensor01/telemetry` (`temp: -99`) | Baseline attack | Accepted by anonymous port 1883 broker | ✅ Fake payload `{"device":"sensor01","temp":-99,"fake":true}` accepted in `mosquitto_sub` |
 
@@ -62,7 +62,7 @@ Both sketches (`firmware/node1_fridge/node1_fridge.ino` and `firmware/node2_powe
 | `32_event_messages.png` | Immediate MQTT event message on door open (`door_open_s` → `alarm:"DOOR"`) |
 | `33_plaintext_mqtt.png` | Wireshark inspecting cleartext MQTT `Publish Message` JSON payload on port 1883 |
 | `33_plaintext_mqtt.pcapng` | Packet capture of port 1883 traffic from `tcpdump` ([download](33_plaintext_mqtt.pcapng)) |
-| `34_local_alarm_offline.mp4` | Video confirming Node 1 local buzzer alarms work offline *(shared via team WhatsApp)* |
+| `34_local_alarm_offline.mp4` | Video of Node 2: the power bank is unplugged, the screen shows `POWER LOST` and the local buzzer sounds ([watch](34_local_alarm_offline.mp4)) |
 | `35_lwt_offline.png` | Broker publishing Node 2 LWT `{"device":"sensor02","status":"offline"}` after unplug |
 | `36_spoofed_publish.png` | Unauthenticated `mosquitto_pub` spoof payload accepted on `campus/sensor01/telemetry` |
 

@@ -1,9 +1,9 @@
 # Stage 9 — PKI, Mutual TLS (`8883`), Topic ACLs & Signed Updates (`M1–M4`)
 
-> **Status: 🟡 Pi side done (15 Dec 2026) — only the ESP32 flash (9.5) is left.** One-person team.
+> **Status: ✅ done — Pi side 15 Dec 2026, both ESP32s flashed and connected 23 Dec 2026.** One-person team.
 > `M1`–`M4` are working on the gateway: every client that connects today (dashboard, bridge, logshipper and the
 > test identities `sensor01`/`sensor02`) uses its own certificate on `8883`; `1883` is closed.
-> The two ESP32s still run the 1883 firmware, so they stay **offline** until they are flashed with TLS.
+> Both ESP32s connect over mTLS on 8883 since 23 Dec 2026 (test 61).
 
 **Goal:** Remove plaintext MQTT (`1883`) and anonymous publishing: unique X.509 identity per device (`M1`),
 mutual TLS on `8883` (`M2`), per-device topic ACLs (`M3`), and ECDSA-signed config updates with
@@ -18,7 +18,7 @@ anti-rollback (`M4`).
 | Pi | 9.3 `bridge.py` on TLS as `bridge` | ✅ 15 Dec (Mobius itself not reachable — Stage 11) |
 | Pi | 9.6 Node-RED broker on TLS as `dashboard` | ✅ 15 Dec |
 | Pi | Tests `60_`, `62_`–`64_` | ✅ 15 Dec |
-| Laptop + ESP32 | 9.5 compile + flash both nodes, test `61_` with real nodes | ⬜ needs the ESP32s on the Pi's Wi-Fi |
+| Laptop + ESP32 | 9.5 compile + flash both nodes, test `61_` with real nodes | ✅ 23 Dec 2026 (demo hotspot) |
 
 ---
 
@@ -110,7 +110,7 @@ output: [`63_64_mtls_acl_tests.txt`](63_64_mtls_acl_tests.txt). Capture: `sudo b
 
 | # | Test | Type | Expected | Result |
 | :--- | :--- | :--- | :--- | :--- |
-| 61 | Every identity connects on 8883 with its own certificate | Positive (`M1`, `M2`) | Broker log shows CN as username | ✅ `bridge`, `dashboard`, `logshipper`, `sensor01`, `sensor02` (sensors = test clients; ⬜ real ESP32s after flashing) |
+| 61 | Every identity connects on 8883 with its own certificate | Positive (`M1`, `M2`) | Broker log shows CN as username | ✅ `bridge`, `dashboard`, `logshipper`, `sensor01`, `sensor02` (test clients, 15 Dec); ✅ both real ESP32s, 23 Dec 2026 |
 | 62 | Traffic is encrypted | Positive (`M2`) | TLS handshake + Application Data only | ✅ [`62_tls_8883.pcapng`](62_tls_8883.pcapng): 5 × `Client Hello (SNI=gw.grp3.lab)`, **TLS 1.3**, 0 readable MQTT packets, 0 frames with `sensor01`/`temp`/`campus` ([`62_tls_8883_analysis.txt`](62_tls_8883_analysis.txt)). Before: [`33_`](../stage_6/33_plaintext_mqtt.png) readable JSON |
 | 63a | Plaintext `1883` | Negative (`M2`) | Refused | ✅ `Error: Connection refused` on `192.168.0.24:1883`; from the laptop over Tailscale `1883 filtered`, `8883 open` |
 | 63b | TLS without a client certificate | Negative (`M2`) | Rejected | ✅ connection lost; broker: `peer did not return a certificate` |
@@ -149,7 +149,8 @@ R2 must be sent as `logshipper` (`--cert logshipper.crt --key logshipper.key -t 
 | [`63_64_mtls_acl_tests.txt`](63_64_mtls_acl_tests.txt) | Tests 61, 63a–c, 64a–c with broker log | ✅ |
 | [`62_wireshark_tls_8883.png`](62_wireshark_tls_8883.png), [`62_tls_8883.pcapng`](62_tls_8883.pcapng) + [`62_tls_8883_analysis.txt`](62_tls_8883_analysis.txt) | Encrypted traffic (After; Before = `33_`) | ✅ |
 | [`65_updater_m4.png`](65_updater_m4.png) + [`65_updater_m4.txt`](65_updater_m4.txt) | 65a – 65e | ✅ |
-| `61_esp32_mtls_serial.png` | Both ESP32 Serial Monitors on 8883 + dashboard ONLINE | ⬜ after flashing |
+| [`61_esp32_mtls_log.txt`](61_esp32_mtls_log.txt) | Both real ESP32s on 8883: broker log and Node 1 serial output | ✅ |
+| [`61_dashboard_nodes_online.png`](61_dashboard_nodes_online.png), [`61b_dashboard_live_charts.png`](61b_dashboard_live_charts.png) | Dashboard on the Pi with both real nodes ONLINE | ✅ |
 
 ---
 
@@ -168,7 +169,7 @@ signature check, the genuine v3 is applied, and both the older signed v2 and a r
 ## 6. Result
 
 - [x] `M1` unique X.509 identity per device and service (7 certificates, CN = username)
-- [x] `M2` mutual TLS on 8883, 1883 closed (TLS 1.3, no plaintext in capture) — ESP32s still to be flashed
+- [x] `M2` mutual TLS on 8883, 1883 closed (TLS 1.3, no plaintext in capture), both ESP32s connected
 - [x] `M3` per-device topic ACLs enforced (spoof and dashboard publish denied)
 - [x] `M4` signed updates with anti-rollback
 

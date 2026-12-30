@@ -207,6 +207,7 @@ The server still decides every command. The lock icon is only a hint: a clinic p
 | [`58d_login_desktop.png`](58d_login_desktop.png) | Login page on a laptop: system picture and features on the left, sign-in form on the right |
 | [`58e_login_wrong_password.png`](58e_login_wrong_password.png) | Login page after a wrong password (red error) |
 | [`58f_login_mobile.png`](58f_login_mobile.png) | Login page on a phone after signing out (blue notice) |
+| [`58g_live_alert_demo.mp4`](58g_live_alert_demo.mp4) | Video of the alerts on a laptop preview with **simulated** sensor data |
 | [`59a_redesign_soc_admin.png`](59a_redesign_soc_admin.png) | SOC tab as admin: system & threat map (top 3 hostile IPs, R1–R4 counts), alarm control, threat overview |
 | [`59b_redesign_soc_clinic_rbac.png`](59b_redesign_soc_clinic_rbac.png) | SOC tab as clinic: locked buttons and "RBAC Denied" pop-up after pressing Trigger breach (denial logged as R4) |
 

@@ -1,0 +1,14 @@
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Origin, X-Requested-With, Content-Type, X-M2M-RI, X-M2M-RVI, X-M2M-RSC, Accept, X-M2M-Origin, Locale
+X-M2M-RI: rq-before
+X-M2M-RVI: 3
+Content-Type: application/json; charset=utf-8
+X-M2M-RSC: 2000
+Date: Mon, 28 Dec 2026 12:28:19 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 338
+
+{"m2m:cin":{"pi":"3-202610280810075160097c000","ri":"4-2026112606331465500g3s000","ty":4,"ct":"20261126T063314","st":1885,"rn":"4-20261126063314632002000","lt":"20261126T063314","et":"20991231T235959","cs":103,"cr":"Csensor01","con":{"device":"sensor01","ts":1795674793,"seq":373,"temp":0,"door":"closed","door_open_s":0,"alarm":"NONE"}}}

@@ -4,8 +4,8 @@ import time
 import requests
 import paho.mqtt.client as mqtt
 
-# Stage 7 baseline: plain HTTP to Mobius CSE (switched to HTTPS + certs in Stage 11)
-CSE = os.environ.get("MOBIUS_CSE", "http://192.168.0.12:7579/Mobius")
+# Stage 11 (M8): HTTPS to Mobius; the server certificate is checked against the group CA
+CSE = os.environ.get("MOBIUS_CSE", "https://mobius.grp3.lab:7579/Mobius")
 # Stage 9: mutual TLS to Mosquitto as identity "bridge" (ACL: read campus/+/telemetry only)
 MQTT_HOST = os.environ.get("MQTT_HOST", "gw.grp3.lab")
 MQTT_PORT = int(os.environ.get("MQTT_PORT", "8883"))
@@ -26,6 +26,7 @@ def post_cin(device, payload):
             headers=headers,
             json={"m2m:cin": {"con": payload}},
             timeout=5,
+            verify=f"{PKI}/ca.crt",
         )
         print(device, r.status_code, r.headers.get("X-M2M-RSC"), flush=True)
     except Exception as e:

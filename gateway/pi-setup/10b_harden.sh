@@ -103,7 +103,7 @@ Wants=network-online.target
 [Service]
 User=bridge
 Environment=PKI_DIR=/etc/grp3/pki
-Environment=MOBIUS_CSE=http://192.168.0.12:7579/Mobius
+Environment=MOBIUS_CSE=https://mobius.grp3.lab:7579/Mobius
 ExecStart=/usr/bin/python3 -u /opt/grp3/bridge.py
 $COMMON
 [Install]

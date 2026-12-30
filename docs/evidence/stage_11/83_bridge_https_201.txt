@@ -1,0 +1,17 @@
+Environment=PKI_DIR=/etc/grp3/pki MOBIUS_CSE=https://mobius.grp3.lab:7579/Mobius
+---
+Dec 28 22:01:46 raspberrypi systemd[1]: bridge.service: Consumed 1.898s CPU time.
+Dec 28 22:01:46 raspberrypi systemd[1]: Started bridge.service - grp3 MQTT -> Mobius bridge (mTLS identity: bridge).
+Dec 28 22:01:47 raspberrypi python3[2609]: Connected to Mosquitto: Success
+Dec 28 22:01:47 raspberrypi python3[2609]: sensor01 201 2001
+Dec 28 22:01:47 raspberrypi python3[2609]: sensor02 201 2001
+Dec 28 22:01:49 raspberrypi python3[2609]: sensor02 201 2001
+Dec 28 22:01:49 raspberrypi python3[2609]: sensor01 201 2001
+Dec 28 22:01:54 raspberrypi python3[2609]: sensor02 201 2001
+Dec 28 22:01:54 raspberrypi python3[2609]: sensor01 201 2001
+Dec 28 22:01:59 raspberrypi python3[2609]: sensor02 201 2001
+Dec 28 22:01:59 raspberrypi python3[2609]: sensor01 201 2001
+Dec 28 22:02:04 raspberrypi python3[2609]: sensor02 201 2001
+Dec 28 22:02:04 raspberrypi python3[2609]: sensor01 201 2001
+Dec 28 22:02:09 raspberrypi python3[2609]: sensor02 201 2001
+Dec 28 22:02:09 raspberrypi python3[2609]: sensor01 201 2001

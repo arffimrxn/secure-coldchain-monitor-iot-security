@@ -1,0 +1,33 @@
+1) trusted CA
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Origin, X-Requested-With, Content-Type, X-M2M-RI, X-M2M-RVI, X-M2M-RSC, Accept, X-M2M-Origin, Locale
+X-M2M-RI: rq-tls
+X-M2M-RVI: 3
+Content-Type: application/json; charset=utf-8
+X-M2M-RSC: 2000
+Date: Mon, 28 Dec 2026 14:02:07 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 342
+
+2) plain HTTP
+EXIT=52
+3) CA not trusted
+ssh : curl: (52) Empty reply from server
+At line:19 char:28
++ ... n", "`n") | ssh -o BatchMode=yes pi@100.71.50.103 "bash -s" 2>&1 | Te ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (curl: (52) Empty reply from server:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+EXIT=60
+4) nc check
+Connection to mobius.grp3.lab (100.74.23.28) 7579 port [tcp/*] succeeded!
