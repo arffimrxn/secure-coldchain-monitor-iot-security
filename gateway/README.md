@@ -2,7 +2,8 @@
 
 - `mosquitto/` — broker config + ACL (NO keys/certs committed)
 - `make_pki.sh` — generates EC P-256 CA, broker cert, client certs, and `ca.crl` outside the repo (`~/grp3-pki`)
-- `bridge.py` — validates each reading and forwards MQTT telemetry to Mobius
+- `bridge.py` — forwards MQTT telemetry to Mobius over HTTPS and checks the server certificate (`mobius.grp3.lab` must be in `/etc/hosts`)
+- `mobius/` — Stage 11: access policy script (`mobius-acp.js`) and the MySQL user and 90-day clean-up scripts (`01`–`05`)
 - `dashboard.json` — Node-RED flow (`node-red-dashboard` 3.x): Smart Fridge Monitor + Security Ops (SOC) tabs (mTLS `8883` + RBAC)
 - `nodered_auth.js` — Stage 10 (`M6`) Login UI (`/ui/login`), 3-role RBAC (`admin`, `soc_operator`, `clinic_viewer`), authenticated Socket.IO, CSRF protection, brute-force lockout, and SHA-256 hash-chained `audit.jsonl`
 - `manage_users.js` — CLI to create/list/disable users (`scrypt` + `bcrypt`, hidden password prompt) and verify `audit.jsonl` integrity

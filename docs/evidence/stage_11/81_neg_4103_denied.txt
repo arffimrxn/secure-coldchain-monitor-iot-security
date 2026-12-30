@@ -1,0 +1,14 @@
+HTTP/1.1 403 Forbidden
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Origin, X-Requested-With, Content-Type, X-M2M-RI, X-M2M-RVI, X-M2M-RSC, Accept, X-M2M-Origin, Locale
+X-M2M-RI: rq-after
+X-M2M-RVI: 3
+Content-Type: application/json; charset=utf-8
+X-M2M-RSC: 4103
+Date: Mon, 28 Dec 2026 12:30:37 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 27
+
+{"m2m:dbg":"ACCESS DENIED"}

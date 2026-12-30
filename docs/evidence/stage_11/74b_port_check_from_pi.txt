@@ -1,0 +1,18 @@
+Port check of the Mobius PC, run on the Pi (172.20.10.13)
+Tue Dec 29 12:50:41 +08 2026
+hotspot    172.20.10.3       135  no reply (blocked)
+hotspot    172.20.10.3       139  no reply (blocked)
+hotspot    172.20.10.3       445  no reply (blocked)
+hotspot    172.20.10.3      1883  no reply (blocked)
+hotspot    172.20.10.3      3306  no reply (blocked)
+hotspot    172.20.10.3      3389  no reply (blocked)
+hotspot    172.20.10.3      7579  OPEN
+hotspot    172.20.10.3     33060  no reply (blocked)
+Tailscale  100.74.23.28      135  OPEN
+Tailscale  100.74.23.28      139  OPEN
+Tailscale  100.74.23.28      445  OPEN
+Tailscale  100.74.23.28     1883  OPEN
+Tailscale  100.74.23.28     3306  no reply (blocked)
+Tailscale  100.74.23.28     3389  no reply (blocked)
+Tailscale  100.74.23.28     7579  OPEN
+Tailscale  100.74.23.28    33060  no reply (blocked)

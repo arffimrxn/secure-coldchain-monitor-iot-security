@@ -1,0 +1,55 @@
+Stage 11 verification from the gateway (raspberrypi)  2026-12-28 22:23:52 +0800
+[1] M7 access policy over HTTPS
+Cdashboard   GET /sensor01/telemetry/la       HTTP 200 RSC 2000
+:"20991231T235959","cs":107,"cr":"Csensor01","con":{"device":"sensor01","ts":1798467830,"seq":426,"temp":29.13,"door":"closed","door_open_s":0,"alarm":"TEMP"}}}
+Cdashboard   GET /sensor02/telemetry/la       HTTP 200 RSC 2000
+Cfakehacker  GET /sensor01/telemetry/la       HTTP 403 RSC 4103
+Cfakehacker  GET ?fu=1&ty=3                   HTTP 403 RSC 4103
+Csensor02    GET /sensor01/telemetry/la       HTTP 403 RSC 4103
+Cdashboard   GET /sensor01/retention-test     HTTP 404 RSC 4004
+[2] M8 TLS
+curl: (52) Empty reply from server
+plain HTTP exit=52
+curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+without group CA exit=60
+subject=CN=mobius.grp3.lab, O=grp3
+issuer=O=grp3, CN=grp3 Cold-Chain Root CA
+No client certificate CA names sent
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Verify return code: 0 (ok)
+[3] ports, gateway -> Mobius PC
+172.20.10.3 7579 Connection to 172.20.10.3 7579 port [tcp/*] succeeded!
+rc=0 29ms
+fd7a:115c:a1e0::7031:171d 7579 Connection to fd7a:115c:a1e0::7031:171d 7579 port [tcp/*] succeeded!
+rc=0 30ms
+100.74.23.28 7579 Connection to 100.74.23.28 7579 port [tcp/*] succeeded!
+rc=0 30ms
+fd7a:115c:a1e0::7031:171d 1883 Connection to fd7a:115c:a1e0::7031:171d 1883 port [tcp/*] succeeded!
+rc=0 24ms
+100.74.23.28 1883 Connection to 100.74.23.28 1883 port [tcp/*] succeeded!
+rc=0 30ms
+172.20.10.3 1883 rc=1 3017ms
+fd7a:115c:a1e0::7031:171d 3306 rc=1 3015ms
+100.74.23.28 3306 rc=1 3017ms
+172.20.10.3 3306 rc=1 3013ms
+fd7a:115c:a1e0::7031:171d 33060 rc=1 3012ms
+100.74.23.28 33060 rc=1 3013ms
+172.20.10.3 33060 rc=1 3009ms
+fd7a:115c:a1e0::7031:171d 3389 rc=1 3009ms
+100.74.23.28 3389 rc=1 3008ms
+fd7a:115c:a1e0::7031:171d 445 Connection to fd7a:115c:a1e0::7031:171d 445 port [tcp/microsoft-ds] succeeded!
+rc=0 17ms
+100.74.23.28 445 Connection to 100.74.23.28 445 port [tcp/microsoft-ds] succeeded!
+rc=0 22ms
+172.20.10.3 3389 rc=1 3013ms
+172.20.10.3 445 rc=1 3017ms
+[4] tailnet
+100.71.50.103 raspberrypi linux -
+100.74.23.28 katak windows active;
+[5] bridge
+b7e85be606d1878ab4b564214ce5b850711235a3adbee8b6c8407baecd05fcf9  /opt/grp3/bridge.py
+Environment=PKI_DIR=/etc/grp3/pki MOBIUS_CSE=https://mobius.grp3.lab:7579/Mobius
+User=bridge
+ActiveState=active
+217
+1

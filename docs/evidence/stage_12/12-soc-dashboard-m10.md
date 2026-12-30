@@ -120,6 +120,8 @@ Dashboard before/after screenshots (stale data, retained messages, redesign) are
 | :--- | :--- | :--- |
 | `91a_rule_trigger_commands.png` | R2 and R3 trigger commands run on the Pi | ✅ Added |
 | **`91_soc_2layers_3alerts.png`** | **SOC tab after the live test: R1/R2/R3 chips in the feed; rule summary R1 = 3, R2 = 4, R3 = 1; 8 critical / 1 warning / 1 info in 24 h** (`M10` main evidence) | ✅ Added |
+| [`94_soc_live_real_nodes.png`](94_soc_live_real_nodes.png) | SOC page on the Pi with both real nodes online, 23 Dec 2026 | ✅ Added |
+| [`95_soc_event_log_live.png`](95_soc_event_log_live.png) | Live event log from the real nodes, 23 Dec 2026 | ✅ Added |
 
 ![R2 and R3 trigger commands](91a_rule_trigger_commands.png)
 
